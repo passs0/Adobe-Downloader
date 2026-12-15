@@ -15,7 +15,7 @@ enum HDPIMNativeLZMA2 {
     static func decompress(data: Data) throws -> Data {
         var nsError: NSError?
         guard let output = HDPIMLZMA2Decompress(data, &nsError) else {
-            throw HDPIMNativeLZMA2Error.decodeFailed(nsError?.localizedDescription ?? "原生 LZMA2 解码失败")
+            throw HDPIMNativeLZMA2Error.decodeFailed(nsError?.localizedDescription ?? "Native LZMA2 decoding failed")
         }
         return output
     }

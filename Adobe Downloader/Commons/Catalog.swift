@@ -99,7 +99,7 @@ enum CatalogSelection {
                 } catch { languageError = error }
             }
         }
-        throw languageError ?? NetworkError.unsupportedPlatform("产品 \(product.id) 没有可用平台")
+        throw languageError ?? NetworkError.unsupportedPlatform("No available platform for product \(product.id)")
     }
 
     static func languageSet(
@@ -108,14 +108,14 @@ enum CatalogSelection {
         installer: Bool = false,
         allowEnglishFallback: Bool = false
     ) throws -> Product.Platform.LanguageSet {
-        guard !candidates.isEmpty else { throw NetworkError.invalidData("没有可用语言组") }
+        guard !candidates.isEmpty else { throw NetworkError.invalidData("No available language sets") }
         let materials = installer ? candidates : candidates.filter { $0.packageType == "hdPackage" }
         guard !materials.isEmpty else {
-            throw NetworkError.invalidData("此版本没有可用于普通下载的 hdPackage 安装包")
+            throw NetworkError.invalidData("This version has no hdPackage installer available for standard download")
         }
         let enabled = materials.filter { $0.catalogAvailability?.isVersionDisabled != true }
         guard !enabled.isEmpty else {
-            throw NetworkError.invalidData("此版本已被 Adobe 禁用")
+            throw NetworkError.invalidData("This version has been disabled by Adobe")
         }
         var eligible = enabled
         let requested = locale?.replacingOccurrences(of: "-", with: "_").lowercased()
@@ -131,7 +131,7 @@ enum CatalogSelection {
                 }
             }
             guard !eligible.isEmpty else {
-                throw NetworkError.invalidData("此版本的语言分布在多个语言组，请选择具体语言")
+                throw NetworkError.invalidData("Languages for this version span multiple language sets; please select a specific language")
             }
         } else if let requested {
             let exact = enabled.filter { $0.declaredLocales.contains(requested) }
@@ -142,8 +142,8 @@ enum CatalogSelection {
                 eligible = enabled.filter { $0.declaredLocales.contains("en_us") }
             }
             guard !eligible.isEmpty else {
-                let fallback = allowEnglishFallback ? "，且不支持回退语言 en_US" : ""
-                throw NetworkError.invalidData("此版本不支持语言 \(locale ?? "")\(fallback)")
+                let fallback = allowEnglishFallback ? ", and fallback language en_US is not supported" : ""
+                throw NetworkError.invalidData("This version does not support language \(locale ?? "")\(fallback)")
             }
         }
         return eligible.sorted {
@@ -214,17 +214,17 @@ struct CatalogIndex {
     ) throws -> CatalogCandidate {
         let sap = declaration.sapCode
         guard candidatesBySAP[sap] != nil else {
-            throw NetworkError.invalidData("依赖 \(sap) 不在本次目录中")
+            throw NetworkError.invalidData("Dependency \(sap) is not in the current catalog")
         }
         var candidates = candidatesByBaseline[[sap, declaration.baseVersion]] ?? []
         guard !candidates.isEmpty else {
-            throw NetworkError.invalidData("依赖 \(sap) 缺少精确 BaseVersion \(declaration.baseVersion)")
+            throw NetworkError.invalidData("Dependency \(sap) is missing exact BaseVersion \(declaration.baseVersion)")
         }
         let channels = Set(declaration.declaredChannels ?? [])
         if !channels.isEmpty {
             candidates = candidates.filter { channels.contains($0.product.catalogChannel ?? "") }
             guard !candidates.isEmpty else {
-                throw NetworkError.invalidData("依赖 \(sap) 的基线 \(declaration.baseVersion) 不在声明频道 \(channels.sorted().joined(separator: ", ")) 中")
+                throw NetworkError.invalidData("Baseline \(declaration.baseVersion) for dependency \(sap) is not in declared channels \(channels.sorted().joined(separator: ", "))")
             }
         }
         let preference = CatalogSelection.dependencyPlatforms(
@@ -232,7 +232,7 @@ struct CatalogIndex {
         )
         candidates = candidates.filter { preference.contains($0.platform.id) }
         guard !candidates.isEmpty else {
-            throw NetworkError.unsupportedPlatform("依赖 \(sap) 的精确基线没有兼容平台")
+            throw NetworkError.unsupportedPlatform("No compatible platform for exact baseline of dependency \(sap)")
         }
         let groups = Dictionary(grouping: candidates) {
             [$0.product.catalogChannel ?? "", $0.product.id, $0.product.version, $0.platform.id]
@@ -257,9 +257,9 @@ struct CatalogIndex {
             }
         }
         if let languageError {
-            throw NetworkError.invalidData("依赖 \(sap)：\(languageError.localizedDescription)")
+            throw NetworkError.invalidData("Dependency \(sap): \(languageError.localizedDescription)")
         }
-        throw NetworkError.invalidData("依赖 \(sap) 没有可用构建")
+        throw NetworkError.invalidData("No available build for dependency \(sap)")
     }
 
     func preview(
@@ -274,9 +274,9 @@ struct CatalogIndex {
             result.buildGuid = match.languageSet.buildGuid
             result.selectedPlatform = match.platform.id
             result.isMatchPlatform = true
-            result.selectedReason = "已匹配精确基线及声明频道"
+            result.selectedReason = "Matched exact baseline and declared channel"
             if match.languageSet.usesEnglishFallback(for: locale) {
-                result.selectedReason += "；依赖语言回退至 en_US"
+                result.selectedReason += "; dependency language fell back to en_US"
             }
         } catch {
             result.selectedPlatform = ""

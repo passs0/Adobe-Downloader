@@ -390,7 +390,7 @@ final class HDPIMParityDecisionEngine {
             ?? CatalogStore.shared.snapshot?.index
         guard let index else {
             var unresolved = rawDependency
-            unresolved.selectedReason = "产品目录尚未加载"
+            unresolved.selectedReason = "Product catalog not yet loaded"
             unresolved.isMatchPlatform = false
             return unresolved
         }
@@ -407,7 +407,7 @@ final class HDPIMParityDecisionEngine {
         progressHandler: ((String) -> Void)? = nil
     ) async throws -> HDPIMResolvedProductDecision {
         guard let product = catalogSnapshot.product(id: productId, version: version) else {
-            throw NetworkError.invalidData("找不到产品信息: \(productId) \(version)")
+            throw NetworkError.invalidData("Product info not found: \(productId) \(version)")
         }
 
         let database = try? HDPIMDatabase.shared.makeReadOnlyConnection()
@@ -420,10 +420,10 @@ final class HDPIMParityDecisionEngine {
         )
 
         log(
-            "主产品 \(productId) \(version) 命中平台 \(mainMatch.platform.id)，targetArchitecture=\(targetArchitecture.rawValue)，原始依赖数=\(mainMatch.languageSet.dependencies.count)，依赖=\(mainMatch.languageSet.dependencies.map(\.sapCode))"
+            "Main product \(productId) \(version) matched platform \(mainMatch.platform.id), targetArchitecture=\(targetArchitecture.rawValue), rawDependencies=\(mainMatch.languageSet.dependencies.count), dependencies=\(mainMatch.languageSet.dependencies.map(\.sapCode))"
         )
 
-        progressHandler?("正在获取 \(productId) 的 Application.json...")
+        progressHandler?("Fetching Application.json for \(productId)...")
         let mainJsonString = try await globalNetworkService.getApplicationInfo(
             buildGuid: mainMatch.languageSet.buildGuid,
             sapCode: product.id,
@@ -443,7 +443,7 @@ final class HDPIMParityDecisionEngine {
                 platform: mainMatch.platform.id,
                 targetPlatform: mainMatch.platform.id,
                 isPlatformMatched: true,
-                selectedReason: "成功匹配目标平台",
+                selectedReason: "Matched target platform",
                 isSoftDependency: false,
                 catalogCDN: product.channelCDN
             )
@@ -451,7 +451,7 @@ final class HDPIMParityDecisionEngine {
 
         for dependency in mainMatch.languageSet.dependencies {
             log(
-                "开始解析依赖 \(dependency.sapCode)，baseVersion=\(dependency.baseVersion)，productVersion=\(dependency.productVersion)，selectedPlatform=\(dependency.selectedPlatform)"
+                "Resolving dependency \(dependency.sapCode), baseVersion=\(dependency.baseVersion), productVersion=\(dependency.productVersion), selectedPlatform=\(dependency.selectedPlatform)"
             )
             let resolved = try resolveDependencySeed(
                 rawDependency: dependency,
@@ -461,14 +461,14 @@ final class HDPIMParityDecisionEngine {
                 requestedLanguage: requestedLanguage
             )
             log(
-                "依赖 \(dependency.sapCode) 解析成功：targetPlatform=\(resolved.targetPlatform)，selectedPlatform=\(resolved.platform)，reason=\(resolved.selectedReason)"
+                "Dependency \(dependency.sapCode) resolved: targetPlatform=\(resolved.targetPlatform), selectedPlatform=\(resolved.platform), reason=\(resolved.selectedReason)"
             )
             dependencySeeds.append(resolved)
         }
 
         var resolvedDependencies: [HDPIMResolvedDependencyDecision] = []
         for dependencySeed in dependencySeeds {
-            progressHandler?("正在处理 \(dependencySeed.sapCode) 的决策信息...")
+            progressHandler?("Processing decision info for \(dependencySeed.sapCode)...")
 
             let jsonString: String
             if dependencySeed.sapCode == product.id {
@@ -485,7 +485,7 @@ final class HDPIMParityDecisionEngine {
 
             let applicationInfo = try ApplicationJSONParser.parse(jsonString: jsonString)
             log(
-                "依赖 \(dependencySeed.sapCode) 获取 Application.json 完成：platform=\(dependencySeed.platform)，rawPackages=\(applicationInfo.packages.count)"
+                "Fetched Application.json for dependency \(dependencySeed.sapCode): platform=\(dependencySeed.platform), rawPackages=\(applicationInfo.packages.count)"
             )
             let resolvedVersion = firstNonEmptyString([
                 applicationInfo.codexVersion,
@@ -508,7 +508,7 @@ final class HDPIMParityDecisionEngine {
                 targetBaseVersion: resolvedBaseVersion,
                 installedProducts: installedProducts
             )
-            let skipReason = shouldSkipProduct ? "已安装同版本或更高版本依赖" : nil
+            let skipReason = shouldSkipProduct ? "Same or newer version of dependency already installed" : nil
             let packageLanguage: String
             if dependencySeed.sapCode == product.id {
                 packageLanguage = requestedLanguage
@@ -543,7 +543,7 @@ final class HDPIMParityDecisionEngine {
             )
 
             log(
-                "依赖 \(dependencySeed.sapCode) 决策完成：resolvedVersion=\(resolvedVersion)，skip=\(shouldSkipProduct)，finalPackages=\(packageDecisions.count)"
+                "Dependency \(dependencySeed.sapCode) decision completed: resolvedVersion=\(resolvedVersion), skip=\(shouldSkipProduct), finalPackages=\(packageDecisions.count)"
             )
 
             resolvedDependencies.append(
@@ -573,7 +573,7 @@ final class HDPIMParityDecisionEngine {
 
         let mainResolved = resolvedDependencies.first(where: { $0.sapCode == productId })
         guard let mainResolved else {
-            throw NetworkError.invalidData("主产品决策结果为空: \(productId)")
+            throw NetworkError.invalidData("Main product decision result is empty: \(productId)")
         }
 
         return HDPIMResolvedProductDecision(
@@ -599,7 +599,7 @@ final class HDPIMParityDecisionEngine {
         progressHandler: ((String) -> Void)? = nil
     ) async throws -> HDPIMResolvedProductDecision {
         guard let snapshot = catalogSnapshot ?? CatalogStore.shared.snapshot else {
-            throw NetworkError.invalidData("产品目录尚未加载")
+            throw NetworkError.invalidData("Product catalog not yet loaded")
         }
         let architecture = targetArchitecture ?? snapshot.context.architecture
         let key = HDPIMDecisionCacheKey(
@@ -720,7 +720,7 @@ final class HDPIMParityDecisionEngine {
                     skipReason: dependency.skipReason,
                     hostValidation: HDPIMHostValidationSnapshot(
                         isInstallable: true,
-                        reason: dependency.skipReason ?? "已满足本机依赖"
+                        reason: dependency.skipReason ?? "Local dependency already satisfied"
                     ),
                     applicationInfo: dependency.applicationInfo,
                     packages: dependency.packages,
@@ -942,7 +942,7 @@ final class HDPIMParityDecisionEngine {
         guard allowedPlatforms.contains(normalized) else {
             return HDPIMHostValidationSnapshot(
                 isInstallable: false,
-                reason: "目标架构与平台 \(platform) 不匹配"
+                reason: "Target architecture does not match platform \(platform)"
             )
         }
 
@@ -1033,7 +1033,7 @@ final class HDPIMParityDecisionEngine {
         let reason = firstNonEmptyString([
             propertyTable.getProperty("systemRequirement.messageString"),
             propertyTable.getProperty("systemRequirement.failingDescription"),
-            "系统要求检查失败"
+            "System requirements check failed"
         ])
 
         return HDPIMHostValidationSnapshot(
@@ -1076,7 +1076,7 @@ final class HDPIMParityDecisionEngine {
         ) {
             return HDPIMHostValidationSnapshot(
                 isInstallable: false,
-                reason: "checkPackageCompatibility 返回 fail"
+                reason: "checkPackageCompatibility returned fail"
             )
         }
 
@@ -1115,7 +1115,7 @@ final class HDPIMParityDecisionEngine {
         if dependency.isProductAlreadySatisfied {
             return HDPIMHostValidationSnapshot(
                 isInstallable: true,
-                reason: dependency.skipReason ?? "已满足本机依赖"
+                reason: dependency.skipReason ?? "Local dependency already satisfied"
             )
         }
 
@@ -1294,7 +1294,7 @@ final class HDPIMParityDecisionEngine {
         let diagnostics = makePlatformSelectionDiagnostics(targetPlatform: targetPlatform, selectedPlatform: match.platform.id)
         var selectedReason = diagnostics.reason
         if match.languageSet.usesEnglishFallback(for: requestedLanguage) {
-            selectedReason += "；依赖语言回退至 en_US"
+            selectedReason += "; dependency language fell back to en_US"
         }
         return HDPIMDependencySeed(
             sapCode: rawDependency.sapCode, version: match.product.version,
@@ -1391,12 +1391,12 @@ final class HDPIMParityDecisionEngine {
                 propertyTable: hostPropertyTable,
                 targetArchitecture: currentMachineTargetArchitecture()
            ) {
-            log("产品 \(sapCode) 安装前系统要求不满足，直接返回 0 个包")
+            log("Product \(sapCode) failed pre-install system requirements; returning 0 packages")
             return []
         }
 
         log(
-            "开始筛包：sapCode=\(sapCode)，workflow=\(workflow == .download ? "download" : "install")，platform=\(platform)，rawPackages=\(applicationInfo.packages.count)"
+            "Filtering packages: sapCode=\(sapCode), workflow=\(workflow == .download ? "download" : "install"), platform=\(platform), rawPackages=\(applicationInfo.packages.count)"
         )
 
         var resolvedPackages: [HDPIMResolvedPackageDecision] = []
@@ -1411,7 +1411,7 @@ final class HDPIMParityDecisionEngine {
             guard !parsedPackage.path.isEmpty,
                   !parsedPackage.fullPackageName.isEmpty else {
                 log(
-                    "包 \(sapCode)/\(packageIdentifier) 被跳过：pathEmpty=\(parsedPackage.path.isEmpty)，fullPackageNameEmpty=\(parsedPackage.fullPackageName.isEmpty)"
+                    "Package \(sapCode)/\(packageIdentifier) skipped: pathEmpty=\(parsedPackage.path.isEmpty), fullPackageNameEmpty=\(parsedPackage.fullPackageName.isEmpty)"
                 )
                 continue
             }
@@ -1470,7 +1470,7 @@ final class HDPIMParityDecisionEngine {
                 let skipReason = isOfficiallyEligible ? nil : officialFilterReasons.joined(separator: "；")
 
                 if let skipReason {
-                    log("包 \(sapCode)/\(packageIdentifier) 不符合官方默认选择：\(skipReason)")
+                    log("Package \(sapCode)/\(packageIdentifier) does not match official default selection: \(skipReason)")
                 }
 
                 resolvedPackages.append(
@@ -1493,7 +1493,7 @@ final class HDPIMParityDecisionEngine {
             }
 
             if !passesModuleSelection {
-                log("包 \(sapCode)/\(packageIdentifier) 被跳过：模块配置不匹配")
+                log("Package \(sapCode)/\(packageIdentifier) skipped: module configuration mismatch")
                 continue
             }
 
@@ -1505,13 +1505,13 @@ final class HDPIMParityDecisionEngine {
                     propertyTable: hostPropertyTable,
                     targetArchitecture: currentMachineTargetArchitecture()
                ) {
-                log("包 \(sapCode)/\(packageIdentifier) 被跳过：安装兼容性校验失败")
+                log("Package \(sapCode)/\(packageIdentifier) skipped: install compatibility check failed")
                 continue
             }
 
             if workflow == .install,
                !evaluateCondition(parsedPackage.condition, context: hostContext) {
-                log("包 \(sapCode)/\(packageIdentifier) 被跳过：安装 Condition 不满足，condition=\(parsedPackage.condition)")
+                log("Package \(sapCode)/\(packageIdentifier) skipped: install Condition not satisfied, condition=\(parsedPackage.condition)")
                 continue
             }
 
@@ -1525,7 +1525,7 @@ final class HDPIMParityDecisionEngine {
             ) : nil
 
             if workflow == .install, installedPackageVersion != nil {
-                log("包 \(sapCode)/\(packageIdentifier) 被跳过：已安装同版本 \(installedPackageVersion ?? "")")
+                log("Package \(sapCode)/\(packageIdentifier) skipped: same version already installed \(installedPackageVersion ?? "")")
                 continue
             }
 
@@ -1547,7 +1547,7 @@ final class HDPIMParityDecisionEngine {
             )
         }
 
-        log("筛包完成：sapCode=\(sapCode)，finalPackages=\(resolvedPackages.count)")
+        log("Package filtering completed: sapCode=\(sapCode), finalPackages=\(resolvedPackages.count)")
         return resolvedPackages
     }
 
@@ -1603,7 +1603,7 @@ final class HDPIMParityDecisionEngine {
         guard hasUnsupportedLanguage else { return requestedLanguage }
         guard supported.contains("en_us") else {
             throw NetworkError.invalidData(
-                "产品 \(applicationInfo.sapCode) 不支持语言 \(requestedLanguage)，且不支持回退语言 en_US"
+                "Product \(applicationInfo.sapCode) does not support language \(requestedLanguage) and does not support fallback language en_US"
             )
         }
         return Array(Set(requested + ["en_US"])).sorted().joined(separator: ",")
@@ -1905,12 +1905,12 @@ final class HDPIMParityDecisionEngine {
         database: HDPIMDatabase?
     ) -> [HDPIMResolvedPackageDecision] {
         guard let database else {
-            log("【delta诊断】\(sapCode) enrich 跳过：databaseAvailable=false")
+            log("[delta-diag] \(sapCode) enrich skipped: databaseAvailable=false")
             return decisions
         }
 
         let processorFamily = HDPIMProcessorFamily.from(platform: platform)
-        log("【delta诊断】\(sapCode) home=\(HDPIMRuntimeEnvironment.userHomeDirectory()) NSHome=\(NSHomeDirectory())")
+        log("[delta-diag] \(sapCode) home=\(HDPIMRuntimeEnvironment.userHomeDirectory()) NSHome=\(NSHomeDirectory())")
         let failedVersions = database.getDeltaFailVersions(
             sapCode: sapCode,
             version: codexVersion,
@@ -1938,7 +1938,7 @@ final class HDPIMParityDecisionEngine {
             }
 
             if installedVersion == decision.packageVersion {
-                log("包 \(sapCode)/\(decision.parsedPackage.packageName) 已是目标版本 \(installedVersion)，增量更新时无需下载")
+                log("Package \(sapCode)/\(decision.parsedPackage.packageName) is already at target version \(installedVersion); skipping download for delta update")
                 enriched.append(decision.withInstalledPackageVersion(installedVersion))
                 continue
             }
@@ -1954,7 +1954,7 @@ final class HDPIMParityDecisionEngine {
                 continue
             }
 
-            log("包 \(sapCode)/\(decision.parsedPackage.packageName) 命中增量更新：基线=\(installedVersion)，差分包=\(deltaInfo.packageName)，下载量=\(deltaInfo.downloadSize)")
+            log("Package \(sapCode)/\(decision.parsedPackage.packageName) matched delta update: base=\(installedVersion), deltaPackage=\(deltaInfo.packageName), downloadSize=\(deltaInfo.downloadSize)")
             enriched.append(decision.withSelectedDeltaPackage(deltaInfo, installedVersion: installedVersion))
         }
 
@@ -1977,21 +1977,21 @@ final class HDPIMParityDecisionEngine {
         guard !selectedPlatform.isEmpty else {
             return HDPIMPlatformSelectionDiagnostics(
                 isMatch: false,
-                reason: "未找到可用平台"
+                reason: "No available platform found"
             )
         }
 
         if targetPlatform == selectedPlatform {
             return HDPIMPlatformSelectionDiagnostics(
                 isMatch: true,
-                reason: "成功匹配目标平台"
+                reason: "Matched target platform"
             )
         }
 
         if selectedPlatform == "macuniversal" {
             return HDPIMPlatformSelectionDiagnostics(
                 isMatch: true,
-                reason: "成功匹配通用平台 macuniversal（支持所有 Mac 平台）"
+                reason: "Matched universal platform macuniversal (supports all Mac platforms)"
             )
         }
 
@@ -1999,13 +1999,13 @@ final class HDPIMParityDecisionEngine {
             || (targetPlatform == "osx10" && selectedPlatform == "osx10-64") {
             return HDPIMPlatformSelectionDiagnostics(
                 isMatch: true,
-                reason: "成功匹配兼容平台 \(selectedPlatform)"
+                reason: "Matched compatible platform \(selectedPlatform)"
             )
         }
 
         return HDPIMPlatformSelectionDiagnostics(
             isMatch: true,
-            reason: "未命中目标平台，已命中可用平台: \(selectedPlatform)"
+            reason: "Target platform not matched; matched available platform: \(selectedPlatform)"
         )
     }
 

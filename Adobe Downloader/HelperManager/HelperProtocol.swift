@@ -37,7 +37,7 @@ extension HelperXPCProtocol {
 
         executeOperation(data) { resultData in
             guard let result = try? JSONDecoder().decode(HelperOperationResult.self, from: resultData) else {
-                completion(.failure(.operationFailed("无法解析返回结果")))
+                completion(.failure(.operationFailed("Unable to decode return result")))
                 return
             }
 

@@ -264,8 +264,8 @@ struct TaskCardPackageList: View {
                 result += "\(prefix)\(package.fullPackageName) (\(package.packageVersion)) - \(package.type)\n"
             }
             if !product.selectedReason.isEmpty {
-                result += "    依赖详情:\n"
-                result += "    - targetReason: \(product.selectedReason.isEmpty ? "(无)" : product.selectedReason)\n"
+                result += "    Dependency details:\n"
+                result += "    - targetReason: \(product.selectedReason.isEmpty ? "(none)" : product.selectedReason)\n"
             }
             if index < task.dependenciesToDownload.count - 1 { result += "\n" }
         }
@@ -441,7 +441,7 @@ private struct PackageProductRow: View {
             VStack(alignment: .trailing, spacing: 4) {
                 Text(aggregatedSizeText)
                     .font(.system(size: 12, weight: .medium))
-                Text(AppLocalized("已完成 \(product.completedPackages) / \(product.totalPackages)"))
+                Text(AppLocalized("Completed \(product.completedPackages) / \(product.totalPackages)"))
                     .font(.system(size: 10))
                     .foregroundColor(.secondary)
             }
@@ -636,17 +636,17 @@ private struct PackageItemRow: View {
 
     private func copyPackageFailureInfo(_ message: String) {
         var lines: [String] = []
-        lines.append(AppLocalized("包名: \(package.fullPackageName)"))
-        lines.append(AppLocalized("版本: \(package.packageVersion)"))
-        lines.append(AppLocalized("类型: \(package.type)"))
-        lines.append(AppLocalized("大小: \(package.formattedSize)"))
-        lines.append(AppLocalized("下载地址: \(package.downloadURL)"))
+        lines.append(AppLocalized("Package: \(package.fullPackageName)"))
+        lines.append(AppLocalized("Version: \(package.packageVersion)"))
+        lines.append(AppLocalized("Type: \(package.type)"))
+        lines.append(AppLocalized("Size: \(package.formattedSize)"))
+        lines.append(AppLocalized("Download URL: \(package.downloadURL)"))
         if !package.manifestURL.isEmpty {
             lines.append("Manifest: \(package.manifestURL)")
         }
-        lines.append(AppLocalized("错误: \(message)"))
+        lines.append(AppLocalized("Error: \(message)"))
         if let error = package.lastError {
-            lines.append(AppLocalized("错误详情: \(error.localizedDescription)"))
+            lines.append(AppLocalized("Error details: \(error.localizedDescription)"))
         }
 
         NSPasteboard.general.clearContents()

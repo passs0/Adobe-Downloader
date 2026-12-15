@@ -15,7 +15,7 @@ enum HDPIMRepairResources {
         let path: String
 
         var errorDescription: String? {
-            HDPIMMaterialError.invalid("已登记的恢复或卸载程序不存在：\(path)").errorDescription
+            HDPIMMaterialError.invalid("Registered recovery or uninstall program does not exist: \(path)").errorDescription
         }
     }
 
@@ -69,27 +69,27 @@ enum HDPIMRepairResources {
                     let source = sourceRoot.appendingPathComponent(entry.path)
                     let info = try fileInfo(source.path)
                     guard info.st_mode & S_IFMT == S_IFREG else {
-                        throw invalid("资源类型在发布前发生变化：\(source.path)")
+                        throw invalid("Resource type changed before publishing: \(source.path)")
                     }
                     try FileManager.default.copyItem(at: source, to: target)
                     try clearACL(target)
                     guard chown(target.path, 0, 0) == 0, chmod(target.path, mode_t(entry.mode)) == 0 else {
-                        throw invalid("无法保护恢复资源：\(target.path)")
+                        throw invalid("Failed to protect recovery resource: \(target.path)")
                     }
                 case "symlink":
-                    guard let link = entry.link else { throw invalid("恢复资源链接记录无效") }
+                    guard let link = entry.link else { throw invalid("Invalid recovery resource symlink record") }
                     try FileManager.default.createSymbolicLink(atPath: target.path, withDestinationPath: link)
                     guard lchown(target.path, 0, 0) == 0 else {
-                        throw invalid("无法保护恢复资源链接：\(target.path)")
+                        throw invalid("Failed to protect recovery resource symlink: \(target.path)")
                     }
                 default:
-                    throw invalid("恢复资源类型无效：\(entry.kind)")
+                    throw invalid("Invalid recovery resource type: \(entry.kind)")
                 }
             }
             let manifestURL = destination.appendingPathComponent("manifest.json")
             try manifestData.write(to: manifestURL, options: .withoutOverwriting)
             guard chown(manifestURL.path, 0, 0) == 0, chmod(manifestURL.path, 0o644) == 0 else {
-                throw invalid("无法保护恢复资源清单：\(manifestURL.path)")
+                throw invalid("Failed to protect recovery resource manifest: \(manifestURL.path)")
             }
             try validateFolder(destination)
         }
@@ -133,7 +133,7 @@ enum HDPIMRepairResources {
             let info = try fileInfo(source.path)
             // 单独位于 staging 根部的程序无法证明相邻依赖范围，不能猜测为独立文件。
             if executablePaths.contains(root), info.st_mode & S_IFMT != S_IFDIR {
-                throw invalid("恢复程序位于解压根目录，无法确定资源范围：\(source.path)")
+                throw invalid("Recovery program is in extraction root; cannot determine resource scope: \(source.path)")
             }
             try snapshot(source, relative: root, allowedRoot: source, executablePaths: executablePaths,
                          protected: false, into: &entries)
@@ -170,19 +170,19 @@ enum HDPIMRepairResources {
                 try validatePersistentReferences(in: invocation)
                 if checked.insert(invocation.path).inserted {
                     guard invocation.path.hasPrefix("/"), !invocation.path.contains("\0") else {
-                        throw invalid("恢复或卸载程序路径无效：\(invocation.path)")
+                        throw invalid("Invalid recovery or uninstall program path: \(invocation.path)")
                     }
                     var info = stat()
                     guard stat(invocation.path, &info) == 0 else {
                         let code = errno
                         guard code == ENOENT || code == ENOTDIR else {
-                            throw invalid("无法检查恢复或卸载程序：\(invocation.path)，errno=\(code)")
+                            throw invalid("Failed to inspect recovery or uninstall program: \(invocation.path), errno=\(code)")
                         }
                         missingProgram = missingProgram ?? MissingStoredProgram(path: invocation.path)
                         continue
                     }
                     guard info.st_mode & S_IFMT == S_IFREG else {
-                        throw invalid("恢复或卸载程序不是普通文件：\(invocation.path)")
+                        throw invalid("Recovery or uninstall program is not a regular file: \(invocation.path)")
                     }
                 }
             }
@@ -203,7 +203,7 @@ enum HDPIMRepairResources {
                       isDigest(String(components[1])), components[2] == "payload",
                       !components.contains(".."), !components.contains("."),
                       !tail.contains("\0") else {
-                    throw invalid("恢复资源引用格式无效：\(value)")
+                    throw invalid("Invalid recovery resource reference format: \(value)")
                 }
                 let folder = defaultStorageRoot.appendingPathComponent(String(components[0]))
                     .appendingPathComponent(String(components[1]))
@@ -216,7 +216,7 @@ enum HDPIMRepairResources {
 
     private static func collectRoots(in value: String, stagingPrefix: String, into roots: inout Set<String>) throws {
         if value == stagingPrefix || value.hasSuffix("=" + stagingPrefix) || value.contains("[StagingFolder]") {
-            throw invalid("恢复参数引用整个解压目录，无法确定资源范围：\(value)")
+            throw invalid("Recovery argument references entire extraction directory; cannot determine resource scope: \(value)")
         }
         var remaining = value[...]
         while let range = remaining.range(of: stagingPrefix + "/") {
@@ -225,7 +225,7 @@ enum HDPIMRepairResources {
             guard let component = components.first,
                   !component.isEmpty, !components.contains("."), !components.contains(".."),
                   !tail.contains("\0") else {
-                throw invalid("恢复资源引用无效：\(value)")
+                throw invalid("Invalid recovery resource reference: \(value)")
             }
             roots.insert(String(component))
             remaining = tail
@@ -277,11 +277,11 @@ enum HDPIMRepairResources {
             let resolved = url.resolvingSymlinksInPath().path
             guard !link.hasPrefix("/"), resolved.hasPrefix(allowedRoot.path + "/"),
                   FileManager.default.fileExists(atPath: resolved) else {
-                throw invalid("恢复资源链接越过所选资源目录或目标缺失：\(url.path)")
+                throw invalid("Recovery resource symlink escapes selected resource directory or target is missing: \(url.path)")
             }
             entries.append(Entry(path: relative, kind: "symlink", mode: 0, sha256: nil, link: link))
         default:
-            throw invalid("不支持的恢复资源文件类型：\(url.path)")
+            throw invalid("Unsupported recovery resource file type: \(url.path)")
         }
     }
 
@@ -289,13 +289,13 @@ enum HDPIMRepairResources {
         try validateProtectedAncestors(folder)
         let manifestURL = folder.appendingPathComponent("manifest.json")
         let info = try fileInfo(manifestURL.path)
-        guard info.st_mode & S_IFMT == S_IFREG else { throw invalid("恢复资源清单不是普通文件") }
+        guard info.st_mode & S_IFMT == S_IFREG else { throw invalid("Recovery resource manifest is not a regular file") }
         try validateProtection(manifestURL, info: info)
         let data = try Data(contentsOf: manifestURL)
-        guard digest(data) == folder.lastPathComponent else { throw invalid("恢复资源清单摘要不匹配：\(manifestURL.path)") }
+        guard digest(data) == folder.lastPathComponent else { throw invalid("Recovery resource manifest digest mismatch: \(manifestURL.path)") }
         let manifest = try JSONDecoder().decode(Manifest.self, from: data)
         guard manifest.version == 1, digest(Data(manifest.packageIdentity.utf8)) == folder.deletingLastPathComponent().lastPathComponent else {
-            throw invalid("恢复资源清单身份不匹配：\(manifestURL.path)")
+            throw invalid("Recovery resource manifest identity mismatch: \(manifestURL.path)")
         }
         let payload = folder.appendingPathComponent("payload")
         try validateProtectedAncestors(payload)
@@ -305,7 +305,7 @@ enum HDPIMRepairResources {
                          executablePaths: [], protected: true, into: &actual)
         }
         actual.sort { $0.path < $1.path }
-        guard actual == manifest.entries else { throw invalid("恢复资源内容或权限不匹配：\(folder.path)") }
+        guard actual == manifest.entries else { throw invalid("Recovery resource contents or permissions mismatch: \(folder.path)") }
     }
 
     private static func ensureProtectedDirectory(_ url: URL) throws {
@@ -316,7 +316,7 @@ enum HDPIMRepairResources {
         try ensureProtectedDirectory(url.deletingLastPathComponent())
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o755])
         guard chown(url.path, 0, 0) == 0, chmod(url.path, 0o755) == 0 else {
-            throw invalid("无法保护恢复资源目录：\(url.path)")
+            throw invalid("Failed to protect recovery resource directory: \(url.path)")
         }
         try validateProtectedAncestors(url)
     }
@@ -325,7 +325,7 @@ enum HDPIMRepairResources {
         var current = url
         while true {
             let info = try fileInfo(current.path)
-            guard info.st_mode & S_IFMT == S_IFDIR else { throw invalid("恢复资源父目录不是普通目录：\(current.path)") }
+            guard info.st_mode & S_IFMT == S_IFDIR else { throw invalid("Recovery resource parent directory is not a regular directory: \(current.path)") }
             try validateProtection(current, info: info)
             if current.path == "/" { break }
             current.deleteLastPathComponent()
@@ -335,26 +335,26 @@ enum HDPIMRepairResources {
     private static func validateProtection(_ url: URL, info: stat) throws {
         guard info.st_uid == 0,
               (info.st_mode & S_IFMT == S_IFLNK || info.st_mode & 0o6022 == 0) else {
-            throw invalid("恢复资源允许非 root 用户写入或包含特殊权限：\(url.path)")
+            throw invalid("Recovery resource allows non-root write or has special permissions: \(url.path)")
         }
         guard info.st_mode & S_IFMT != S_IFLNK else { return }
-        guard let security = filesec_init() else { throw invalid("无法初始化恢复资源权限检查") }
+        guard let security = filesec_init() else { throw invalid("Failed to initialize recovery resource permission check") }
         defer { filesec_free(security) }
         var currentInfo = stat()
         guard lstatx_np(url.path, &currentInfo, security) == 0,
               currentInfo.st_dev == info.st_dev, currentInfo.st_ino == info.st_ino,
               currentInfo.st_uid == info.st_uid, currentInfo.st_mode == info.st_mode else {
-            throw invalid("恢复资源权限读取失败或检查期间发生变化：\(url.path)")
+            throw invalid("Failed to read recovery resource permissions or changed during check: \(url.path)")
         }
         // acl_get_file 的 ENOENT 同时表示路径缺失和无扩展 ACL，需分别确认文件与属性状态。
         var hasACL: Int32 = 0
         guard filesec_query_property(security, FILESEC_ACL, &hasACL) == 0 else {
-            throw invalid("无法检查恢复资源 ACL 状态：\(url.path)")
+            throw invalid("Failed to check recovery resource ACL status: \(url.path)")
         }
         guard hasACL != 0 else { return }
         var storedACL: acl_t?
         guard filesec_get_property(security, FILESEC_ACL, &storedACL) == 0, let acl = storedACL else {
-            throw invalid("无法检查恢复资源 ACL：\(url.path)")
+            throw invalid("Failed to check recovery resource ACL: \(url.path)")
         }
         defer { acl_free(UnsafeMutableRawPointer(acl)) }
         let writablePermissions: [acl_perm_t] = [
@@ -366,29 +366,29 @@ enum HDPIMRepairResources {
         var entryID = Int32(ACL_FIRST_ENTRY.rawValue)
         while acl_get_entry(acl, entryID, &entry) == 0 {
             entryID = Int32(ACL_NEXT_ENTRY.rawValue)
-            guard let entry else { throw invalid("恢复资源 ACL 条目无效：\(url.path)") }
+            guard let entry else { throw invalid("Invalid recovery resource ACL entry: \(url.path)") }
             var tag = ACL_UNDEFINED_TAG
             var mask: acl_permset_mask_t = 0
             guard acl_get_tag_type(entry, &tag) == 0, acl_get_permset_mask_np(entry, &mask) == 0 else {
-                throw invalid("无法检查恢复资源 ACL 权限：\(url.path)")
+                throw invalid("Failed to check recovery resource ACL permissions: \(url.path)")
             }
             if tag == ACL_EXTENDED_ALLOW && mask & writableMask != 0 {
-                throw invalid("恢复资源 ACL 允许额外写入：\(url.path)")
+                throw invalid("Recovery resource ACL allows extra write access: \(url.path)")
             }
         }
     }
 
     private static func clearACL(_ url: URL) throws {
-        guard let acl = acl_init(0) else { throw invalid("无法初始化恢复资源 ACL") }
+        guard let acl = acl_init(0) else { throw invalid("Failed to initialize recovery resource ACL") }
         defer { acl_free(UnsafeMutableRawPointer(acl)) }
         guard acl_set_file(url.path, ACL_TYPE_EXTENDED, acl) == 0 else {
-            throw invalid("无法清理恢复资源副本 ACL：\(url.path)")
+            throw invalid("Failed to clear recovery resource copy ACL: \(url.path)")
         }
     }
 
     private static func fileInfo(_ path: String) throws -> stat {
         var info = stat()
-        guard lstat(path, &info) == 0 else { throw invalid("无法读取恢复资源：\(path)") }
+        guard lstat(path, &info) == 0 else { throw invalid("Failed to read recovery resource: \(path)") }
         return info
     }
 
@@ -399,12 +399,12 @@ enum HDPIMRepairResources {
 
     private static func fileDigest(_ url: URL) throws -> String {
         let descriptor = open(url.path, O_RDONLY | O_NOFOLLOW | O_CLOEXEC)
-        guard descriptor >= 0 else { throw invalid("无法读取恢复资源内容：\(url.path)") }
+        guard descriptor >= 0 else { throw invalid("Failed to read recovery resource content: \(url.path)") }
         let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
         defer { try? handle.close() }
         var info = stat()
         guard fstat(descriptor, &info) == 0, info.st_mode & S_IFMT == S_IFREG else {
-            throw invalid("恢复资源不是普通文件：\(url.path)")
+            throw invalid("Recovery resource is not a regular file: \(url.path)")
         }
         var hasher = SHA256()
         while let data = try handle.read(upToCount: 1_048_576), !data.isEmpty {

@@ -80,12 +80,12 @@ class HDPIMBackupManager {
             do {
                 if entry.existed && entry.kind == .metadata {
                     guard let path = entry.backup else {
-                        throw HDPIMInstallError.rollbackFailed("元数据目标已丢失：\(entry.original)")
+                        throw HDPIMInstallError.rollbackFailed("Metadata backup is missing: \(entry.original)")
                     }
                     if !exists(entry.original) {
                         var info = stat()
                         guard lstat(path, &info) == 0, info.st_mode & S_IFMT == S_IFDIR else {
-                            throw HDPIMInstallError.rollbackFailed("元数据目标已丢失：\(entry.original)")
+                            throw HDPIMInstallError.rollbackFailed("Metadata backup is missing: \(entry.original)")
                         }
                         try FileManager.default.createDirectory(at: original, withIntermediateDirectories: true)
                     }
@@ -98,21 +98,37 @@ class HDPIMBackupManager {
                         try copy(URL(fileURLWithPath: path), to: staging, kind: .contents)
                         replacement = staging
                     }
+                    var quarantine: URL?
                     if exists(entry.original) {
-                        let quarantine = original.deletingLastPathComponent().appendingPathComponent(".adobe-rollback-\(UUID().uuidString)")
-                        quarantinedPaths.append(quarantine.path)
+                        let quarantineURL = original.deletingLastPathComponent().appendingPathComponent(".adobe-rollback-\(UUID().uuidString)")
+                        quarantinedPaths.append(quarantineURL.path)
                         try writeJournal(phase: "restoring")
-                        try movePreservingFlags(original, to: quarantine)
+                        try movePreservingFlags(original, to: quarantineURL)
+                        quarantine = quarantineURL
                     }
-                    if let replacement { try movePreservingFlags(replacement, to: original) }
+                    if let replacement {
+                        do {
+                            try movePreservingFlags(replacement, to: original)
+                        } catch {
+                            if let quarantine, !exists(entry.original) {
+                                try? movePreservingFlags(quarantine, to: original)
+                            }
+                            try? removeItemUnlockingIfNeeded(replacement)
+                            throw error
+                        }
+                    }
+                    if let quarantine {
+                        try removeItemUnlockingIfNeeded(quarantine)
+                        quarantinedPaths.removeAll { $0 == quarantine.path }
+                    }
                 }
             } catch {
-                failures.append("\(entry.original)：\(error.localizedDescription)")
+                failures.append("\(entry.original): \(error.localizedDescription)")
             }
         }
         try writeJournal(phase: failures.isEmpty ? "restored" : "restore-incomplete")
         if !failures.isEmpty {
-            throw HDPIMInstallError.rollbackFailed(failures.joined(separator: "\n") + "\n恢复记录：\(backupRoot.path)")
+            throw HDPIMInstallError.rollbackFailed(failures.joined(separator: "\n") + "\nRecovery record: \(backupRoot.path)")
         }
     }
 
@@ -159,7 +175,7 @@ class HDPIMBackupManager {
         for path in byPath.keys.sorted(by: { $0.count == $1.count ? $0 < $1 : $0.count < $1.count }) {
             let kind = byPath[path]!
             if kind == .contents && protected.contains(path) && exists(path) {
-                throw HDPIMMaterialError.invalid("拒绝整体替换共享目录：\(path)")
+                throw HDPIMMaterialError.invalid("Refusing to replace shared directory as a whole: \(path)")
             }
             if hasContentAncestor(path, in: contentRoots) { continue }
             result.append(HDPIMFileChange(path: path, kind: kind))
@@ -186,7 +202,7 @@ class HDPIMBackupManager {
             if let originalFlags {
                 do { try setFlags(originalFlags, at: source) }
                 catch {
-                    throw HDPIMInstallError.rollbackFailed("移动恢复文件失败：\(moveFailure.localizedDescription)；恢复来源标志失败：\(source.path)，\(error.localizedDescription)")
+                    throw HDPIMInstallError.rollbackFailed("Failed to move restored item: \(moveFailure.localizedDescription); failed to restore source flags at \(source.path): \(error.localizedDescription)")
                 }
             }
             throw moveFailure
@@ -194,13 +210,28 @@ class HDPIMBackupManager {
         if let originalFlags { try setFlags(originalFlags, at: destination) }
     }
 
+    private func removeItemUnlockingIfNeeded(_ url: URL) throws {
+        guard exists(url.path) else { return }
+        do {
+            try FileManager.default.removeItem(at: url)
+        } catch {
+            let removeFailure = error
+            guard try Self.unlockItemForCleanup(url) else { throw removeFailure }
+            try FileManager.default.removeItem(at: url)
+        }
+    }
+
     private func unlockBackupForCleanup(_ url: URL) throws -> Bool {
+        try Self.unlockItemForCleanup(url)
+    }
+
+    private static func unlockItemForCleanup(_ url: URL) throws -> Bool {
         var info = stat()
-        guard lstat(url.path, &info) == 0 else { throw posixError() }
-        var unlocked = try clearBlockingFlags(url) != nil
+        guard lstat(url.path, &info) == 0 else { throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
+        var unlocked = try clearBlockingFlagsStatic(url) != nil
         if info.st_mode & S_IFMT == S_IFDIR {
             for child in try FileManager.default.contentsOfDirectory(at: url, includingPropertiesForKeys: nil) {
-                let childUnlocked = try unlockBackupForCleanup(child)
+                let childUnlocked = try unlockItemForCleanup(child)
                 unlocked = childUnlocked || unlocked
             }
         }
@@ -208,12 +239,48 @@ class HDPIMBackupManager {
     }
 
     private func clearBlockingFlags(_ url: URL) throws -> UInt32? {
+        try Self.clearBlockingFlagsStatic(url)
+    }
+
+    private static func clearBlockingFlagsStatic(_ url: URL) throws -> UInt32? {
         var info = stat()
-        guard lstat(url.path, &info) == 0 else { throw posixError() }
+        guard lstat(url.path, &info) == 0 else { throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
         let blocking = UInt32(UF_IMMUTABLE | SF_IMMUTABLE | UF_APPEND | SF_APPEND)
         guard info.st_flags & blocking != 0 else { return nil }
-        try setFlags(info.st_flags & ~blocking, at: url)
+        guard lchflags(url.path, info.st_flags & ~blocking) == 0 else { throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
         return info.st_flags
+    }
+
+    static func cleanupOrphanedRollbackArtifacts(
+        in directories: [URL],
+        logHandler: ((String) -> Void)? = nil
+    ) {
+        let prefixes = [".adobe-rollback-", ".adobe-restore-"]
+        var seen = Set<String>()
+        for directory in directories {
+            let standardized = directory.standardizedFileURL
+            guard seen.insert(standardized.path).inserted else { continue }
+            guard let entries = try? FileManager.default.contentsOfDirectory(
+                at: standardized,
+                includingPropertiesForKeys: nil,
+                options: []
+            ) else { continue }
+            for entry in entries {
+                let name = entry.lastPathComponent
+                guard prefixes.contains(where: { name.hasPrefix($0) }) else { continue }
+                do {
+                    try FileManager.default.removeItem(at: entry)
+                    logHandler?("[HDPIM Backup] Removed orphaned rollback artifact: \(entry.path)")
+                } catch {
+                    if (try? unlockItemForCleanup(entry)) == true,
+                       (try? FileManager.default.removeItem(at: entry)) != nil {
+                        logHandler?("[HDPIM Backup] Removed orphaned rollback artifact after unlocking: \(entry.path)")
+                    } else {
+                        logHandler?("[HDPIM Backup] Warning: Failed to remove orphaned rollback artifact \(entry.path): \(error.localizedDescription)")
+                    }
+                }
+            }
+        }
     }
 
     private func setFlags(_ flags: UInt32, at url: URL) throws {

@@ -89,7 +89,7 @@ actor InstallManager {
 
     func runInstallationOperation(_ operation: @escaping () async throws -> Void) async throws {
         guard currentOperation == nil else {
-            throw InstallError.installationFailed("上一安装操作仍在运行或恢复，请等待收尾完成")
+            throw InstallError.installationFailed("Previous installation operation is still running or recovering; please wait for it to finish")
         }
         try Task.checkCancellation()
         let id = UUID()
@@ -119,7 +119,7 @@ actor InstallManager {
         try HDPIMOperationContext.checkCancellation()
         let started = ProcessInfo.processInfo.systemUptime
         defer {
-            logHandler?(String(format: "[安装总耗时] %.3f s（包含源准备、组件检查和收尾）",
+            logHandler?(String(format: "[Install Total Elapsed] %.3f s (including source preparation, component check, and finalization)",
                                ProcessInfo.processInfo.systemUptime - started))
         }
         let sourceURL = resolvedInstallSourceURL(for: appPath)
@@ -259,8 +259,8 @@ actor InstallManager {
                 let message = String(line.dropFirst(4))
                 // 诊断不覆盖进度状态；耗时和异常在 Release 中也必须可见。
                 if message.hasPrefix(HDPIMPackageProgress.messagePrefix) ||
-                    message.hasPrefix("[HDPIM 耗时]") || message.contains("失败") ||
-                    message.localizedCaseInsensitiveContains("warning") || message.contains("警告") ||
+                    message.hasPrefix("[HDPIM Elapsed]") ||
+                    message.localizedCaseInsensitiveContains("warning") ||
                     message.localizedCaseInsensitiveContains("failed") {
                     logHandler?(message)
                 } else {
@@ -564,7 +564,7 @@ actor InstallManager {
                 let ratio = Double(index + 1) / Double(normalizedTotal)
                 let progress = 0.12 + ratio * 0.83
                 let percent = Int(ratio * 100)
-                let status = commandName.contains("正在处理:")
+                let status = commandName.localizedCaseInsensitiveContains("processing:")
                     ? "[Acrobat] \(commandName)"
                     : String(format: AppLocalized("正在自动安装 Acrobat... %d%%"), percent)
                 Task { @MainActor in

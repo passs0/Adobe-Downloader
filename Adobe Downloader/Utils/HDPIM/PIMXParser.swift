@@ -92,7 +92,7 @@ struct PIMXLiteralPath {
         let components = relativePath.split(separator: "/", omittingEmptySubsequences: false)
         guard !relativePath.isEmpty, !relativePath.contains("\0"),
               components.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }) else {
-            throw PIMXError.invalidXML("卸载材料的字面相对路径无效")
+            throw PIMXError.invalidXML("Invalid literal relative path in uninstall material")
         }
         let root = try propertyTable.expandPathForInstallation(template)
         try HDPIMFileChange.validate(root)
@@ -127,12 +127,12 @@ class PIMXParser {
         let xmlDoc = try XMLDocument(data: xmlData, options: [])
 
         guard let root = xmlDoc.rootElement() else {
-            throw PIMXError.invalidXML("PIMX 根节点不存在: \(pimxURL.path)")
+            throw PIMXError.invalidXML("PIMX root element does not exist: \(pimxURL.path)")
         }
 
         let packageName = try root.nodes(forXPath: "PackageName").first?.stringValue ?? ""
         guard !packageName.isEmpty else {
-            throw PIMXError.invalidXML("PIMX 缺少 PackageName")
+            throw PIMXError.invalidXML("PIMX is missing PackageName")
         }
 
         let assetsResult = try parseAssets(root: root)
@@ -196,7 +196,7 @@ class PIMXParser {
         let xmlDoc = try XMLDocument(data: xmlData, options: [])
 
         guard let root = xmlDoc.rootElement() else {
-            throw PIMXError.invalidXML("PIMX 根节点不存在: \(pimxURL.path)")
+            throw PIMXError.invalidXML("PIMX root element does not exist: \(pimxURL.path)")
         }
 
         return try parseCommands(root: root, isStoredMaterial: true, orderDeletions: orderDeletions)
@@ -381,7 +381,7 @@ class PIMXParser {
 
             var sourceInfo = stat()
             guard lstat(sourceURL.path, &sourceInfo) == 0 else {
-                throw PIMXError.invalidXML("无法读取卸载清单的安装源：\(sourceURL.path)")
+                throw PIMXError.invalidXML("Failed to read install source for uninstall manifest: \(sourceURL.path)")
             }
             let isDirectory = (sourceInfo.st_mode & S_IFMT) == S_IFDIR
             entries.append(HDPIMDeleteEntry(targetPath: template, isDirectory: isDirectory,
@@ -400,7 +400,7 @@ class PIMXParser {
                     let item = sourceURL.appendingPathComponent(relativePath)
                     var info = stat()
                     guard lstat(item.path, &info) == 0 else {
-                        throw PIMXError.invalidXML("无法读取卸载清单源条目：\(item.path)")
+                        throw PIMXError.invalidXML("Failed to read uninstall manifest source entry: \(item.path)")
                     }
                     let childIsDirectory = info.st_mode & S_IFMT == S_IFDIR
                     descendants.append((relativePath, childIsDirectory))
@@ -554,7 +554,7 @@ class PIMXParser {
             case "LocalizeFileName":
                 let source = try commandPath("Path", attribute: "path", element: element)
                 if !source.isEmpty, let name = try localizedName(element) {
-                    guard HDPIMPackageMaterial.isLeafName(name) else { throw PIMXError.invalidXML("本地化文件名无效") }
+                    guard HDPIMPackageMaterial.isLeafName(name) else { throw PIMXError.invalidXML("Invalid localized file name") }
                     let target = URL(fileURLWithPath: source).deletingLastPathComponent().appendingPathComponent(name).path
                     if source != target { commands.append(.localizeFile(source: source, target: target)) }
                 }
@@ -565,7 +565,7 @@ class PIMXParser {
                 let path: String
                 if !directory.isEmpty {
                     let name = try localizedName(element) ?? URL(fileURLWithPath: target).lastPathComponent
-                    guard HDPIMPackageMaterial.isLeafName(name) else { throw PIMXError.invalidXML("快捷入口名称无效") }
+                    guard HDPIMPackageMaterial.isLeafName(name) else { throw PIMXError.invalidXML("Invalid shortcut name") }
                     path = URL(fileURLWithPath: directory).appendingPathComponent(name).path
                 } else {
                     path = try commandPath("", attribute: "target", element: element)
@@ -649,11 +649,11 @@ class PIMXParser {
             return try propertyTable.expandPathForInstallation(path.replacingOccurrences(of: ":x0D", with: "\r"))
         }
         guard isStoredMaterial, let template, let relativePath else {
-            throw PIMXError.invalidXML("卸载材料的字面路径属性不完整或来源无效")
+            throw PIMXError.invalidXML("Incomplete literal path attributes or invalid source in uninstall material")
         }
         let literalPath = PIMXLiteralPath(template: template, relativePath: relativePath)
         guard literalPath.matches(path) else {
-            throw PIMXError.invalidXML("卸载材料的字面路径与目标不一致")
+            throw PIMXError.invalidXML("Literal path in uninstall material does not match target")
         }
         return try literalPath.resolve(using: propertyTable)
     }
@@ -996,19 +996,19 @@ class PIMXParser {
             do {
                 let decompressed = try HDPIMNativeLZMA2.decompress(data: xmlData)
                 guard !decompressed.isEmpty else {
-                    throw PIMXError.invalidXML("PIMX 解压结果为空: \(pimxURL.path)")
+                    throw PIMXError.invalidXML("PIMX extraction result is empty: \(pimxURL.path)")
                 }
                 xmlData = decompressed
             } catch let error as PIMXError {
                 throw error
             } catch {
-                throw PIMXError.invalidXML("PIMX 解压失败: \(error.localizedDescription)")
+                throw PIMXError.invalidXML("PIMX extraction failed: \(error.localizedDescription)")
             }
         }
 
         let normalizedChunk = String(data: xmlData.prefix(200), encoding: .utf8) ?? ""
         if !normalizedChunk.contains("<") {
-            throw PIMXError.invalidXML("PIMX 不是有效的 XML: \(pimxURL.path)")
+            throw PIMXError.invalidXML("PIMX is not valid XML: \(pimxURL.path)")
         }
 
         return xmlData
@@ -1022,10 +1022,10 @@ enum PIMXError: Error, LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidXML(let msg): return "PIMX 解析错误: \(msg)"
-        case .pimxNotFound(let path): return "PIMX 文件不存在: \(path)"
+        case .invalidXML(let msg): return "PIMX parse error: \(msg)"
+        case .pimxNotFound(let path): return "PIMX file not found: \(path)"
         case .packageNameMismatch(let expected, let actual):
-            return "包名不匹配: 期望 \(expected), PIMX 中为 \(actual)"
+            return "Package name mismatch: expected \(expected), found \(actual) in PIMX"
         }
     }
 }

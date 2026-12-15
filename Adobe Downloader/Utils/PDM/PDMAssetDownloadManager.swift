@@ -378,7 +378,7 @@ final class PDMAssetDownloadManager {
             if initialized { reusedExistingBytes = false }
             return initialized
         } catch {
-            print("[PDM] 无法准备下载文件: \(error.localizedDescription)")
+            print("[PDM] Unable to prepare download file: \(error.localizedDescription)")
             return false
         }
     }

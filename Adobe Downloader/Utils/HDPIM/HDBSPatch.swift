@@ -81,7 +81,7 @@ final class HDBSPatch {
             try? output.close()
             if !published {
                 do { try FileManager.default.removeItem(atPath: staging) }
-                catch { NSLog("[HDBSPatch] 补丁中间文件回收失败：%@：%@", staging, error.localizedDescription) }
+                catch { NSLog("[HDBSPatch] Failed to clean up patch staging file: %@: %@", staging, error.localizedDescription) }
             }
         }
         var oldPosition = 0
@@ -144,7 +144,7 @@ final class HDBSPatch {
         try output.close()
         if FileManager.default.fileExists(atPath: outputFile),
            copyfile(outputFile, staging, nil, copyfile_flags_t(COPYFILE_METADATA)) != 0 {
-            throw PatchError.writeFailed("复制补丁目标元数据失败：\(String(cString: strerror(errno)))")
+            throw PatchError.writeFailed("Failed to copy patch target metadata: \(String(cString: strerror(errno)))")
         }
         guard rename(staging, outputFile) == 0 else {
             throw PatchError.writeFailed("\(outputFile)：\(String(cString: strerror(errno)))")

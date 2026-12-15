@@ -109,7 +109,7 @@ enum HDPIMProcessRunner {
         let limit: UInt64 = 4 * 1024 * 1024
         try handle.seek(toOffset: size > limit ? size - limit : 0)
         let data = try handle.readToEnd() ?? Data()
-        return (size > limit ? "[输出过长，仅保留末尾 4 MiB]\n" : "") + String(decoding: data, as: UTF8.self)
+        return (size > limit ? "[Output too long; keeping last 4 MiB only]\n" : "") + String(decoding: data, as: UTF8.self)
     }
 
     private static func check(_ status: Int32) throws {

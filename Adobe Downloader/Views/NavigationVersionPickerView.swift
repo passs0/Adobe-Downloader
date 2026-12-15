@@ -272,7 +272,7 @@ struct NavigationVersionPickerView: View {
                 customDependencies: dependencies
             )
         } catch {
-            print("自定义下载失败: \(error.localizedDescription)")
+            print("Custom download failed: \(error.localizedDescription)")
         }
 
         await MainActor.run {
@@ -302,7 +302,7 @@ struct NavigationVersionPickerView: View {
                     }
                 }
             } catch {
-                print("加载产品图标失败: \(error.localizedDescription)")
+                print("Failed to load product icon: \(error.localizedDescription)")
             }
         }
     }
@@ -583,7 +583,7 @@ private struct VersionListView: View {
                         VersionPickerEmptyView(
                             hint: searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                                 ? AppLocalized("当前筛选下暂无版本")
-                                : AppLocalized("没有匹配 “\(searchText)” 的版本"),
+                                : AppLocalized("No versions matching \"\(searchText)\""),
                             onReset: hasActiveFilters ? resetFilters : nil
                         )
                         .padding(.top, 40)
@@ -1068,7 +1068,7 @@ private struct VersionDetails: View {
                             .foregroundColor(.secondary)
                         Spacer(minLength: 4)
                         if unresolvedCount > 0 {
-                            Label(AppLocalized("\(unresolvedCount) 项未解析"), systemImage: "exclamationmark.triangle")
+                            Label(AppLocalized("\(unresolvedCount) unresolved"), systemImage: "exclamationmark.triangle")
                                 .font(.system(size: 10))
                                 .foregroundColor(.orange)
                         }
@@ -1676,7 +1676,7 @@ private struct InstalledProductUninstallSection: View {
         case .product:
             target = String(format: AppLocalized("将卸载 %@ %@。"), displayName, version)
         case .modules(let moduleIds):
-            target = String(format: AppLocalized("将卸载模块：%@。"), moduleIds.sorted().joined(separator: "、"))
+            target = String(format: AppLocalized("Will uninstall modules: %@."), moduleIds.sorted().joined(separator: ", "))
         case .package(let packageKey):
             target = String(format: AppLocalized("将卸载包 %@ %@。"), packageKey.packageName, packageKey.packageVersion)
         }
@@ -2179,9 +2179,9 @@ private struct VersionListSummaryView: View {
 
     private var summaryText: String {
         if isFiltered {
-            return AppLocalized("显示 \(visibleCount) / \(totalCount) 个版本")
+            return AppLocalized("Showing \(visibleCount) / \(totalCount) versions")
         }
-        return AppLocalized("共 \(totalCount) 个版本")
+        return AppLocalized("\(totalCount) versions total")
     }
 }
 
@@ -2225,7 +2225,7 @@ private struct DuplicateTaskAlertView: View {
                 .font(.headline)
 
             VStack(spacing: 8) {
-                Text(AppLocalized("产品 \(productName) (版本 \(version)) 已有正在进行的下载任务"))
+                Text(AppLocalized("Product \(productName) (version \(version)) already has a download task in progress"))
                     .multilineTextAlignment(.center)
                     .foregroundColor(.secondary)
 

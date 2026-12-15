@@ -334,7 +334,7 @@ struct NavigationCustomDownloadView: View {
                     customDependencies: dependencies
                 )
             } catch {
-                print("自定义下载失败: \(error.localizedDescription)")
+                print("Custom download failed: \(error.localizedDescription)")
             }
 
             await MainActor.run {
@@ -401,7 +401,7 @@ struct NavigationCustomDownloadView: View {
                     }
                 }
             } catch {
-                print("加载产品图标失败: \(error.localizedDescription)")
+                print("Failed to load product icon: \(error.localizedDescription)")
             }
         }
     }
@@ -850,7 +850,7 @@ private struct CustomDownloadFilterBar: View {
             }
 
             HStack(spacing: 12) {
-                Text(AppLocalized("显示 \(visibleCount) / \(totalCount) 个包"))
+                Text(AppLocalized("Showing \(visibleCount) / \(totalCount) packages"))
                     .foregroundColor(.secondary)
                     .monospacedDigit()
 
@@ -1522,7 +1522,7 @@ private struct DependencySection: View {
                 Spacer(minLength: 12)
 
                 VStack(alignment: .trailing, spacing: 6) {
-                    Text(AppLocalized("已选 \(selectedCount) / \(dependency.packages.count) 个包"))
+                    Text(AppLocalized("Selected \(selectedCount) / \(dependency.packages.count) packages"))
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
 
@@ -1601,16 +1601,16 @@ private struct CustomDownloadActionBar: View {
                     Text(totalSizeText)
                         .font(.system(size: 20, weight: .semibold))
                         .foregroundColor(.primary)
-                    Text(AppLocalized("需下载 \(downloadCount) 个包"))
+                    Text(AppLocalized("\(downloadCount) packages to download"))
                         .font(.system(size: 11))
                         .foregroundColor(.secondary)
                 }
 
                 HStack(spacing: 8) {
-                    Text(AppLocalized("已选 \(selectedCount) / \(totalCount) 个包"))
+                    Text(AppLocalized("Selected \(selectedCount) / \(totalCount) packages"))
                     if downloadedCount > 0 {
                         Text("·")
-                        Text(AppLocalized("已下载 \(downloadedCount) 个包"))
+                        Text(AppLocalized("\(downloadedCount) packages downloaded"))
                     }
                 }
                 .font(.system(size: 11))
@@ -1672,7 +1672,7 @@ private struct CustomPackageEmptyView: View {
                 Text(hasFilters ? AppLocalized("没有匹配的包") : AppLocalized("暂无可下载的包"))
                     .font(.system(size: 14, weight: .semibold))
                 if hasFilters {
-                    Text(AppLocalized("当前筛选下隐藏了 \(totalCount) 个包"))
+                    Text(AppLocalized("\(totalCount) packages hidden by current filters"))
                         .font(.system(size: 12))
                         .foregroundColor(.secondary)
                 }

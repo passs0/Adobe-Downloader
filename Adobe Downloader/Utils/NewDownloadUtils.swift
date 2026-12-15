@@ -197,7 +197,7 @@ class NewDownloadUtils {
             !mergedDependencies.contains(where: { dependencyIdentity($0) == dependencyIdentity(requirement) }) {
             guard let json = requirement.applicationJson, !json.isEmpty,
                   HDPIMPackageMaterial.isLeafName(requirement.sapCode) else {
-                throw NetworkError.invalidData("依赖材料不完整：\(requirement.sapCode)，请重新选择下载")
+                throw NetworkError.invalidData("Incomplete dependency material: \(requirement.sapCode); please re-select and download")
             }
             let directory = task.directory.appendingPathComponent(requirement.sapCode)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -699,7 +699,7 @@ class NewDownloadUtils {
                 print("Error generating driver.xml:", error.localizedDescription)
                 await MainActor.run {
                     task.setStatus(.failed(DownloadStatus.FailureInfo(
-                        message: "生成 driver.xml 失败: \(error.localizedDescription)",
+                        message: "Failed to generate driver.xml: \(error.localizedDescription)",
                         error: error,
                         timestamp: Date(),
                         recoverable: false
@@ -843,7 +843,7 @@ class NewDownloadUtils {
         guard let dependency = task.dependenciesToDownload.first(where: { $0.packages.contains(where: { $0.id == package.id }) }) else { return }
         let url = packageDestinationURL(task: task, dependency: dependency, package: package)
         do { try DownloadArtifactStore.preserveForRetry(url) }
-        catch { print("保留失败下载材料失败：\(error.localizedDescription)") }
+        catch { print("Failed to preserve failed download material: \(error.localizedDescription)") }
     }
 
     private func rebuildTaskPackages(task: NewDownloadTask, inactiveStatus: PackageStatus) async {
@@ -943,7 +943,7 @@ class NewDownloadUtils {
         guard task.execution.accepts(generation) else { return .cancelled }
         guard !package.fullPackageName.isEmpty,
               (!package.downloadURL.isEmpty || !package.manifestURL.isEmpty) else {
-            return .error(PDMDownloadError(code: .downloadFailed, message: "下载材料缺少包名或有效地址"))
+            return .error(PDMDownloadError(code: .downloadFailed, message: "Download material is missing package name or valid URL"))
         }
 
         let snapshot = product.catalogSnapshot ?? task.catalogSnapshot
@@ -1465,7 +1465,7 @@ class NewDownloadUtils {
                 try globalNetworkManager.validateDownloadDestination(task.directory, excluding: task.id)
                 clearDownloadSpeeds(task)
                 task.totalStatus = .preparing(DownloadStatus.PrepareInfo(
-                    message: "正在恢复下载...", timestamp: Date(), stage: .initializing
+                    message: "Resuming download...", timestamp: Date(), stage: .initializing
                 ))
                 if task.catalogSnapshot == nil { task.catalogSnapshot = CatalogStore.shared.snapshot }
             }
@@ -1524,7 +1524,7 @@ class NewDownloadUtils {
         if isManifestInstallerProduct(task.productId) {
             do {
                 guard let productInfo = task.catalogSnapshot?.product(id: task.productId, version: task.productVersion) else {
-                    throw NetworkError.invalidData("找不到 \(task.productId) 产品信息")
+                    throw NetworkError.invalidData("Product information not found for \(task.productId)")
                 }
                 try await performAPRODownload(task: task, productInfo: productInfo)
             } catch {
@@ -1718,7 +1718,7 @@ class NewDownloadUtils {
         let productManifestURL = selectedLanguageSet.manifestURL
         let productDownloadURL = selectedLanguageSet.lbsURL
         guard !productManifestURL.isEmpty || !productDownloadURL.isEmpty else {
-            throw NetworkError.invalidData("\(task.productId) 下载地址为空")
+            throw NetworkError.invalidData("Download URL is empty for \(task.productId)")
         }
 
         let cdn = productInfo.channelCDN ?? task.catalogSnapshot?.cdn ?? ""
@@ -1884,7 +1884,7 @@ class NewDownloadUtils {
 
         guard task.execution.accepts(generation) else { throw NetworkError.cancelled }
         guard completedURL.path == outputURL.path else {
-            throw NetworkError.fileSystemError("\(task.productId) 下载输出路径不一致", nil)
+            throw NetworkError.fileSystemError("Download output path mismatch for \(task.productId)", nil)
         }
 
         await markDownloadValidating(task: task, package: aproPackage, generation: generation)
@@ -1931,10 +1931,10 @@ class NewDownloadUtils {
     private func prepareCompletedWorkflowOutput(from sourceURL: URL, to destinationURL: URL) throws {
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: sourceURL.path, isDirectory: &isDirectory) else {
-            throw NetworkError.fileSystemError("复制 PDM 输出", NSError(
+            throw NetworkError.fileSystemError("Copy PDM output", NSError(
                 domain: NSCocoaErrorDomain,
                 code: NSFileNoSuchFileError,
-                userInfo: [NSLocalizedDescriptionKey: "PDM 输出不存在: \(sourceURL.path)"]
+                userInfo: [NSLocalizedDescriptionKey: "PDM output does not exist: \(sourceURL.path)"]
             ))
         }
 
@@ -2058,14 +2058,14 @@ class NewDownloadUtils {
         do {
             let result = try await HelperManager.shared.executeShell(command)
             if result.starts(with: "Error:") {
-                print("命令执行失败: \(command)")
-                print("错误信息: \(result)")
+                print("Command execution failed: \(command)")
+                print("Error message: \(result)")
             }
             return result
         } catch {
             let result = "Error: \(error.localizedDescription)"
-            print("命令执行失败: \(command)")
-            print("错误信息: \(result)")
+            print("Command execution failed: \(command)")
+            print("Error message: \(result)")
             return result
         }
     }

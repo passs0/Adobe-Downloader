@@ -134,9 +134,9 @@ struct DownloadManagerView: View {
             Button(AppLocalized("确认"), role: .destructive) { clearFinishedTasks() }
         } message: {
             if StorageData.shared.deleteCompletedTasksWithFiles {
-                Text(AppLocalized("确定要删除所有已完成和失败的下载任务吗？\n\n• 所有任务：将删除任务记录和本地文件"))
+                Text(AppLocalized("Are you sure you want to delete all completed and failed download tasks?\n\n• All tasks: Task records and local files will be deleted"))
             } else {
-                Text(AppLocalized("确定要删除所有已完成和失败的下载任务吗？\n\n• 所有任务：仅删除任务记录，保留本地文件"))
+                Text(AppLocalized("Are you sure you want to delete all completed and failed download tasks?\n\n• All tasks: Only task records will be deleted; local files will be kept"))
             }
         }
     }

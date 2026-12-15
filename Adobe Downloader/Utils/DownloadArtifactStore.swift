@@ -112,24 +112,24 @@ enum DownloadArtifactStore {
         let before = try fileStamp(fileURL)
         try requireSize(before.size, expected: expectedSize, fileURL: fileURL)
         if pendingDownload(fileURL: fileURL, metadataDirectory: metadataDirectory) != nil {
-            throw IntegrityError(message: "\(fileURL.lastPathComponent) 尚未下载完整或断点记录无效，请继续下载后再安装")
+            throw IntegrityError(message: "\(fileURL.lastPathComponent) is not completely downloaded or has an invalid resume record; please continue downloading before installing")
         }
         if let receipt = try matchingReceipt(fileURL, identity: identity, size: before.size) {
             guard try sha256(fileURL, cancellationCheck: cancellationCheck) == receipt.sha256 else {
-                throw IntegrityError(message: "\(fileURL.lastPathComponent) 内容与已完成记录不一致，请重新校验或下载")
+                throw IntegrityError(message: "\(fileURL.lastPathComponent) contents do not match the completed download record; please re-verify or re-download")
             }
         } else if let validationInfo {
             let validator = PDMValidationManager(communicator: PDMHttpCommunicator())
             guard try validator.validateFile(at: fileURL, validationInfo: validationInfo, totalSize: before.size) else {
-                throw IntegrityError(message: "材料摘要或长度校验失败：\(fileURL.lastPathComponent)")
+                throw IntegrityError(message: "Material digest or length verification failed: \(fileURL.lastPathComponent)")
             }
         } else if allowLegacy && fileURL.pathExtension.lowercased() == "zip" {
             try validateZIP(fileURL, contents: true, cancellationCheck: cancellationCheck)
         } else {
-            throw IntegrityError(message: "\(fileURL.lastPathComponent) 缺少有效的下载完成证明，请恢复下载以重新核对材料")
+            throw IntegrityError(message: "\(fileURL.lastPathComponent) is missing a valid download completion receipt; please resume downloading to re-verify the material")
         }
         guard try fileStamp(fileURL) == before else {
-            throw IntegrityError(message: "校验期间文件发生变化：\(fileURL.lastPathComponent)")
+            throw IntegrityError(message: "File changed during verification: \(fileURL.lastPathComponent)")
         }
         return before.size
     }
@@ -144,16 +144,16 @@ enum DownloadArtifactStore {
         let before = try fileStamp(fileURL)
         try requireSize(before.size, expected: expectedSize, fileURL: fileURL)
         guard pendingDownload(fileURL: fileURL, metadataDirectory: metadataDirectory) == nil else {
-            throw IntegrityError(message: "\(fileURL.lastPathComponent) 的分片尚未完成，不能提交下载完成状态")
+            throw IntegrityError(message: "\(fileURL.lastPathComponent) has incomplete segments and cannot be marked as completed")
         }
         let existingReceipt = try matchingReceipt(fileURL, identity: identity, size: before.size)
         if let existingReceipt, existingReceipt.identity != identity {
-            throw IntegrityError(message: "\(fileURL.lastPathComponent) 的完成记录身份不同，不能重新标记为当前材料")
+            throw IntegrityError(message: "\(fileURL.lastPathComponent) has a completion receipt for a different identity and cannot be reassigned to the current material")
         }
         if let validationInfo {
             let validator = PDMValidationManager(communicator: PDMHttpCommunicator())
             guard try validator.validateFile(at: fileURL, validationInfo: validationInfo, totalSize: before.size) else {
-                throw IntegrityError(message: "材料摘要或长度校验失败：\(fileURL.lastPathComponent)")
+                throw IntegrityError(message: "Material digest or length verification failed: \(fileURL.lastPathComponent)")
             }
         }
         if existingReceipt == nil && fileURL.pathExtension.lowercased() == "zip" {
@@ -162,10 +162,10 @@ enum DownloadArtifactStore {
         }
         let digest = try sha256(fileURL, cancellationCheck: cancellationCheck)
         if let existingReceipt, existingReceipt.sha256 != digest {
-            throw IntegrityError(message: "\(fileURL.lastPathComponent) 内容与已完成记录不一致，不能重新签发完成记录")
+            throw IntegrityError(message: "\(fileURL.lastPathComponent) contents do not match the completed download record; cannot re-issue completion receipt")
         }
         guard try fileStamp(fileURL) == before else {
-            throw IntegrityError(message: "记录完成状态时文件发生变化：\(fileURL.lastPathComponent)")
+            throw IntegrityError(message: "File changed while recording completion status: \(fileURL.lastPathComponent)")
         }
         try checkCancellation(cancellationCheck)
         if let existingReceipt, existingReceipt.stamp == before, existingReceipt.identity == identity {
@@ -242,7 +242,7 @@ enum DownloadArtifactStore {
               receipt.stamp.size == size,
               receipt.sha256.count == 64,
               receipt.sha256.allSatisfy({ $0.isASCII && $0.isHexDigit }) else {
-            throw IntegrityError(message: "\(fileURL.lastPathComponent) 的完成记录损坏、版本不受支持或材料身份冲突，请保留旧材料后重新下载")
+            throw IntegrityError(message: "The completion receipt for \(fileURL.lastPathComponent) is corrupted, unsupported, or has a material identity conflict; please preserve the old material and re-download")
         }
         return receipt
     }
@@ -265,7 +265,7 @@ enum DownloadArtifactStore {
         guard attributes[.type] as? FileAttributeType == .typeRegular,
               let size = (attributes[.size] as? NSNumber)?.int64Value,
               let modified = attributes[.modificationDate] as? Date else {
-            throw IntegrityError(message: "下载材料不是普通文件：\(url.lastPathComponent)")
+            throw IntegrityError(message: "Downloaded material is not a regular file: \(url.lastPathComponent)")
         }
         return FileStamp(size: size, modified: modified,
                          fileNumber: (attributes[.systemFileNumber] as? NSNumber)?.uint64Value ?? 0,
@@ -274,7 +274,7 @@ enum DownloadArtifactStore {
 
     private static func requireSize(_ actual: Int64, expected: Int64, fileURL: URL) throws {
         guard actual > 0, expected <= 0 || actual == expected else {
-            throw IntegrityError(message: "\(fileURL.lastPathComponent) 大小不一致，期望 \(expected)，实际 \(actual)")
+            throw IntegrityError(message: "Size mismatch for \(fileURL.lastPathComponent): expected \(expected), actual \(actual)")
         }
     }
 
@@ -314,7 +314,7 @@ enum DownloadArtifactStore {
         }, context.toOpaque())
         if result == -1000 { throw CancellationError() }
         guard result == 0 else {
-            throw IntegrityError(message: "\(url.lastPathComponent) ZIP 完整性校验失败（\(result)），请继续下载或重新获取该包")
+            throw IntegrityError(message: "ZIP integrity check failed for \(url.lastPathComponent) (\(result)); please continue downloading or re-fetch this package")
         }
     }
 }

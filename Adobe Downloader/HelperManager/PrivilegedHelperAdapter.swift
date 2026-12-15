@@ -120,9 +120,9 @@ class PrivilegedHelperAdapter: NSObject, ObservableObject {
         Task {
             do {
                 try await manager.reinstall()
-                print("Helper重新启用结果: 成功")
+                print("Helper re-enable result: succeeded")
             } catch {
-                print("Helper重新启用结果: 失败 - \(error.localizedDescription)")
+                print("Helper re-enable result: failed - \(error.localizedDescription)")
             }
         }
     }
@@ -132,7 +132,7 @@ class PrivilegedHelperAdapter: NSObject, ObservableObject {
             do {
                 try await manager.uninstall()
             } catch {
-                print("断开连接失败: \(error.localizedDescription)")
+                print("Failed to disconnect: \(error.localizedDescription)")
             }
         }
     }
@@ -141,7 +141,7 @@ class PrivilegedHelperAdapter: NSObject, ObservableObject {
         Task {
             do {
                 try await manager.uninstall()
-                completion(true, "卸载成功")
+                completion(true, "Uninstall succeeded")
             } catch {
                 completion(false, error.localizedDescription)
             }

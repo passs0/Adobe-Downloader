@@ -304,7 +304,7 @@ struct TaskCard: View {
                 Text(AppLocalized("包详情"))
                     .fontWeight(.medium)
                 Spacer()
-                Text(AppLocalized("已完成 \(task.completedPackages) / \(task.totalPackages)"))
+                Text(AppLocalized("Completed \(task.completedPackages) / \(task.totalPackages)"))
                     .foregroundColor(.secondary)
                     .monospacedDigit()
                 Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
@@ -370,33 +370,33 @@ struct TaskCard: View {
     private func copyTaskInfo() {
         var lines: [String] = []
         lines.append("\(task.displayName) \(task.productVersion)")
-        lines.append(AppLocalized("产品: \(task.productId)"))
-        lines.append(AppLocalized("平台: \(task.platform)"))
+        lines.append(AppLocalized("Product: \(task.productId)"))
+        lines.append(AppLocalized("Platform: \(task.platform)"))
         if !task.language.isEmpty {
-            lines.append(AppLocalized("语言: \(task.language)"))
+            lines.append(AppLocalized("Language: \(task.language)"))
         }
-        lines.append(AppLocalized("路径: \(task.directory.path)"))
-        lines.append(AppLocalized("状态: \(task.status.description)"))
-        lines.append(AppLocalized("大小: \(task.formattedTotalSize)"))
+        lines.append(AppLocalized("Path: \(task.directory.path)"))
+        lines.append(AppLocalized("Status: \(task.status.description)"))
+        lines.append(AppLocalized("Size: \(task.formattedTotalSize)"))
         copyToPasteboard(lines.joined(separator: "\n"), toastText: AppLocalized("已复制任务信息"))
     }
 
     private func copyFailureInfo(_ info: DownloadStatus.FailureInfo) {
         var lines: [String] = []
-        lines.append(AppLocalized("产品: \(task.displayName) \(task.productVersion)"))
+        lines.append(AppLocalized("Product: \(task.displayName) \(task.productVersion)"))
         lines.append("SAP: \(task.productId)")
-        lines.append(AppLocalized("平台: \(task.platform)"))
+        lines.append(AppLocalized("Platform: \(task.platform)"))
         if !task.language.isEmpty {
-            lines.append(AppLocalized("语言: \(task.language)"))
+            lines.append(AppLocalized("Language: \(task.language)"))
         }
-        lines.append(AppLocalized("路径: \(task.directory.path)"))
-        lines.append(AppLocalized("状态: \(task.status.description)"))
-        lines.append(AppLocalized("错误: \(info.message)"))
+        lines.append(AppLocalized("Path: \(task.directory.path)"))
+        lines.append(AppLocalized("Status: \(task.status.description)"))
+        lines.append(AppLocalized("Error: \(info.message)"))
         if let error = info.error {
-            lines.append(AppLocalized("错误类型: \(String(describing: type(of: error)))"))
-            lines.append(AppLocalized("错误详情: \(error.localizedDescription)"))
+            lines.append(AppLocalized("Error type: \(String(describing: type(of: error)))"))
+            lines.append(AppLocalized("Error details: \(error.localizedDescription)"))
         }
-        lines.append(AppLocalized("时间: \(info.timestamp.formatted(Date.FormatStyle(date: .numeric, time: .standard, locale: AppInterfaceLanguage.current.locale)))"))
+        lines.append(AppLocalized("Time: \(info.timestamp.formatted(Date.FormatStyle(date: .numeric, time: .standard, locale: AppInterfaceLanguage.current.locale)))"))
         copyToPasteboard(lines.joined(separator: "\n"), toastText: AppLocalized("已复制错误信息"))
     }
 
@@ -690,7 +690,7 @@ private struct FailedInfoView: View {
             }
             HStack(spacing: 8) {
                 if progressAtFailure > 0 {
-                    Text(AppLocalized("中断于 \(Int(progressAtFailure * 100))%"))
+                    Text(AppLocalized("Interrupted at \(Int(progressAtFailure * 100))%"))
                         .foregroundColor(.secondary.opacity(0.8))
                 }
                 if info.recoverable {
@@ -798,7 +798,7 @@ private struct RetryingInfoView: View {
             ProgressView()
                 .scaleEffect(0.6)
                 .frame(width: 14, height: 14)
-            Text(AppLocalized("重试 \(info.attempt)/\(info.maxAttempts)"))
+            Text(AppLocalized("Retry \(info.attempt)/\(info.maxAttempts)"))
                 .font(.system(size: 11, weight: .medium))
                 .foregroundColor(.yellow.opacity(0.95))
             if !info.reason.isEmpty {

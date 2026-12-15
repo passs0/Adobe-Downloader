@@ -68,7 +68,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
             let alert = NSAlert()
             alert.messageText = AppLocalized("确认退出")
-            alert.informativeText = AppLocalized("有正在进行的下载任务，确定要退出吗？\n所有下载任务的进度已保存，下次启动可以继续下载")
+            alert.informativeText = AppLocalized("There are download tasks in progress. Are you sure you want to quit?\nAll download progress has been saved and can be resumed on next launch.")
             alert.alertStyle = .warning
             alert.addButton(withTitle: AppLocalized("退出"))
             alert.addButton(withTitle: AppLocalized("取消"))

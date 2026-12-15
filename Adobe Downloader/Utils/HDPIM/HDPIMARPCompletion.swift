@@ -37,7 +37,7 @@ enum HDPIMARPCompletion {
             do {
                 try createARPEntry(for: context, logHandler: logHandler)
             } catch {
-                logHandler?("[HDPIM ARP] 创建卸载条目失败 (\(context.sapCode)): \(error.localizedDescription)")
+                logHandler?("[HDPIM ARP] Failed to create uninstall entry (\(context.sapCode)): \(error.localizedDescription)")
             }
         }
     }
@@ -78,7 +78,7 @@ enum HDPIMARPCompletion {
             setOwnerToRootWheelIfInApplications(productAliasPath)
         }
 
-        logHandler?("[HDPIM ARP] 已创建卸载条目: \(appGuid)")
+        logHandler?("[HDPIM ARP] Created uninstall entry: \(appGuid)")
     }
 
     private static func makeAdbargContent(for context: HDPIMNativeProductContext) -> String {
@@ -176,9 +176,9 @@ enum HDPIMARPError: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .uninstallerMissing(let path):
-            return "Uninstaller.app 不存在: \(path)"
+            return "Uninstaller.app does not exist: \(path)"
         case .copyFailed(let source, let target):
-            return "复制失败: \(source) -> \(target)"
+            return "Copy failed: \(source) -> \(target)"
         }
     }
 }

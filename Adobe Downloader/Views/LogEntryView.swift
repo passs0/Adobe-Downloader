@@ -81,10 +81,11 @@ struct LogEntryView: View {
     }
 
     private func truncatedErrorMessage(_ message: String) -> String {
-        if message.hasPrefix("执行失败：") {
-            let errorMessage = String(message.dropFirst(5))
+        let prefix = "Execution failed: "
+        if message.hasPrefix(prefix) {
+            let errorMessage = String(message.dropFirst(prefix.count))
             if errorMessage.count > 30 {
-                return "执行失败：" + errorMessage.prefix(30) + "..."
+                return prefix + errorMessage.prefix(30) + "..."
             }
         }
         return message

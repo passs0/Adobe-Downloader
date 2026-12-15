@@ -119,13 +119,13 @@ class HDPIMInstallHelper {
         progressHandler: ((Int, Int, String) -> Void)? = nil
     ) async throws -> InstallResult {
 
-        log("[HDPIM InstallHelper] 开始安装包: \(parsedPackage.packageName)")
-        log("[HDPIM InstallHelper] 解压目录: \(extractDir.path)")
+        log("[HDPIM InstallHelper] Starting package installation: \(parsedPackage.packageName)")
+        log("[HDPIM InstallHelper] Extraction directory: \(extractDir.path)")
         log("[HDPIM InstallHelper] AliasPackageName: \(aliasPackageName)")
-        log("[HDPIM InstallHelper] 产品安装目录 (InstallDir): \(productInstallDir)")
+        log("[HDPIM InstallHelper] Product install directory (InstallDir): \(productInstallDir)")
 
         guard FileManager.default.fileExists(atPath: extractDir.path) else {
-            throw HDPIMInstallError.extractionFailed("解压目录不存在: \(extractDir.path)")
+            throw HDPIMInstallError.extractionFailed("Extraction directory does not exist: \(extractDir.path)")
         }
 
         propertyTable.setMediaFolder(extractDir.path)
@@ -138,7 +138,7 @@ class HDPIMInstallHelper {
         setenv(HDPIMHeadlessInstallRunner.stagingFolderEnvironmentKey, stagingFolder, 1)
 
         propertyTable.setProductInstallDir(productInstallDir)
-        log("[HDPIM InstallHelper] InstallDir (产品特定): \(productInstallDir)")
+        log("[HDPIM InstallHelper] InstallDir (product-specific): \(productInstallDir)")
 
         let validationResult: ExtractedPackageValidationResult
         do {
@@ -154,7 +154,7 @@ class HDPIMInstallHelper {
                 )
             }
         } catch {
-            log("[HDPIM InstallHelper] PIMX 解析失败: \(error.localizedDescription)")
+            log("[HDPIM InstallHelper] PIMX parsing failed: \(error.localizedDescription)")
             throw error
         }
 
@@ -162,16 +162,16 @@ class HDPIMInstallHelper {
         let pimxData = validationResult.pimxData
         let packageInfo = validationResult.packageInfo
 
-        log("[HDPIM InstallHelper] 找到 PIMX: \(pimxURL.path)")
-        log("[HDPIM InstallHelper] PIMX 文件大小: \(pimxData.count) 字节")
+        log("[HDPIM InstallHelper] Found PIMX: \(pimxURL.path)")
+        log("[HDPIM InstallHelper] PIMX file size: \(pimxData.count) bytes")
         if pimxData.count < 10 {
-            log("[HDPIM InstallHelper] PIMX 文件内容(hex): \(pimxData.map { String(format: "%02x", $0) }.joined(separator: " "))")
-            throw HDPIMInstallError.pimxNotFound("PIMX 文件为空或过小: \(pimxURL.path) (\(pimxData.count) bytes)")
+            log("[HDPIM InstallHelper] PIMX file content (hex): \(pimxData.map { String(format: "%02x", $0) }.joined(separator: " "))")
+            throw HDPIMInstallError.pimxNotFound("PIMX file is empty or too small: \(pimxURL.path) (\(pimxData.count) bytes)")
         }
         let firstBytes = String(data: pimxData.prefix(200), encoding: .utf8) ?? ""
-        log("[HDPIM InstallHelper] PIMX 开头: \(firstBytes.prefix(100))...")
-        log("[HDPIM InstallHelper] StagingFolder 校验通过: \(validationResult.stagingFolder)")
-        log("[HDPIM InstallHelper] PIMX 解析成功: \(packageInfo.commands.count) 条命令")
+        log("[HDPIM InstallHelper] PIMX header: \(firstBytes.prefix(100))...")
+        log("[HDPIM InstallHelper] StagingFolder validation passed: \(validationResult.stagingFolder)")
+        log("[HDPIM InstallHelper] PIMX parsed successfully: \(packageInfo.commands.count) commands")
 
         if !parsedPackage.packageName.isEmpty && !packageInfo.packageName.isEmpty {
             let appJsonName = parsedPackage.packageName
@@ -182,7 +182,7 @@ class HDPIMInstallHelper {
         }
 
         guard packageInfo.uninstallManifest != nil else {
-            throw HDPIMMaterialError.invalid("包 \(packageInfo.packageName) 缺少完整卸载清单")
+            throw HDPIMMaterialError.invalid("Package \(packageInfo.packageName) is missing a complete uninstall manifest")
         }
         let engine = HDPIMCommandEngine(propertyTable: propertyTable)
         let commands = engine.generateCommands(from: packageInfo.commands)
@@ -257,7 +257,7 @@ class HDPIMInstallHelper {
         literalPathsOverride: [PIMXLiteralPath.Key: PIMXLiteralPath]?
     ) throws -> (uninstall: UninstallPIMXGenerator, repair: UninstallPIMXGenerator, entries: [HDPIMDeleteEntry]) {
         guard let manifest = uninstallManifestOverride ?? packageInfo.uninstallManifest else {
-            throw HDPIMMaterialError.invalid("包 \(packageInfo.packageName) 缺少完整卸载清单")
+            throw HDPIMMaterialError.invalid("Package \(packageInfo.packageName) is missing a complete uninstall manifest")
         }
         let entries = manifest + deleteEntries.compactMap { applyingAssetDeletionPolicy(to: $0, assets: packageInfo.assetReferences) }
         let uninstall = UninstallPIMXGenerator()
@@ -569,7 +569,7 @@ class HDPIMInstallHelper {
         skipAssetSourceValidation: Bool = false
     ) throws -> ExtractedPackageValidationResult {
         guard FileManager.default.fileExists(atPath: extractDir.path) else {
-            throw HDPIMInstallError.extractionFailed("解压目录不存在: \(extractDir.path)")
+            throw HDPIMInstallError.extractionFailed("Extraction directory does not exist: \(extractDir.path)")
         }
 
         let validationTable = propertyTable.cloned()
@@ -617,7 +617,7 @@ class HDPIMInstallHelper {
 
         guard missingSources.isEmpty else {
             let preview = missingSources.prefix(5).joined(separator: " | ")
-            throw HDPIMInstallError.extractionFailed("包 \(packageName) 的 staging 资源缺失: \(preview)")
+            throw HDPIMInstallError.extractionFailed("Package \(packageName) is missing staging resources: \(preview)")
         }
     }
 
@@ -642,7 +642,7 @@ class HDPIMInstallHelper {
         }
 
         throw HDPIMInstallError.extractionFailed(
-            "包 \(packageName) 的解压目录中 .pimx 数量异常: root=\(rootMatches.count), alias=\(aliasMatches.count)"
+            "Unexpected .pimx count in extraction directory for package \(packageName): root=\(rootMatches.count), alias=\(aliasMatches.count)"
         )
     }
 

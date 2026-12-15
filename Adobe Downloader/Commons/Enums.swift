@@ -19,7 +19,7 @@ enum PackageStatus: Equatable, Codable {
         case .downloading: return LocalizedStringKey("下载中...")
         case .paused: return LocalizedStringKey("已暂停")
         case .completed: return LocalizedStringKey("已完成")
-        case .failed(let message): return LocalizedStringKey("下载失败: \(message)")
+        case .failed(let message): return LocalizedStringKey("Download failed: \(message)")
         }
     }
 }
@@ -547,21 +547,21 @@ enum CleanupOption: String, CaseIterable, Identifiable {
         case .adobeApps:
             return [
                 .glob(self, "/Applications/Adobe*", "Adobe 应用程序"),
-                .glob(self, "/Applications/Utilities/Adobe*", "Adobe 实用工具"),
-                .path(self, "/Applications/Adobe Creative Cloud", "Creative Cloud 应用"),
-                .path(self, "/Applications/Utilities/Adobe Creative Cloud", "Creative Cloud 工具"),
+                .glob(self, "/Applications/Utilities/Adobe*", "Adobe Utilities"),
+                .path(self, "/Applications/Adobe Creative Cloud", "Creative Cloud App"),
+                .path(self, "/Applications/Utilities/Adobe Creative Cloud", "Creative Cloud Utilities"),
                 .path(self, "/Applications/Utilities/Adobe Creative Cloud Experience", "Creative Cloud Experience"),
-                .path(self, "/Applications/Utilities/Adobe Installers/Uninstall Adobe Creative Cloud", "Creative Cloud 卸载器"),
+                .path(self, "/Applications/Utilities/Adobe Installers/Uninstall Adobe Creative Cloud", "Creative Cloud Uninstaller"),
                 .path(self, "/Applications/Utilities/Adobe Sync", "Adobe Sync"),
                 .path(self, "/Applications/Utilities/Adobe Genuine Service", "Adobe Genuine Service"),
-                .glob(self, "/Applications/Acrobat*", "Acrobat 应用程序"),
+                .glob(self, "/Applications/Acrobat*", "Acrobat Applications"),
                 .glob(self, "/Applications/*Adobe*", "Adobe 应用程序"),
-                .glob(self, "/Applications/Utilities/*Adobe*", "Adobe 实用工具"),
-                .glob(self, "/Applications/Utilities/*Creative Cloud*", "Creative Cloud 实用工具")
+                .glob(self, "/Applications/Utilities/*Adobe*", "Adobe Utilities"),
+                .glob(self, "/Applications/Utilities/*Creative Cloud*", "Creative Cloud Utilities")
             ] + Self.systemPathTargets(for: self)
         case .adobeCreativeCloud:
             return [
-                .glob(self, "/Library/Application Support/Adobe*", "系统 Adobe Application Support"),
+                .glob(self, "/Library/Application Support/Adobe*", "System Adobe Application Support"),
                 .path(self, "/Library/Application Support/Adobe/Adobe Desktop Common/ADBox", "ADBox"),
                 .path(self, "/Library/Application Support/Adobe/Adobe Desktop Common/ADS", "ADS"),
                 .path(self, "/Library/Application Support/Adobe/Adobe Desktop Common/AppsPanel", "AppsPanel"),
@@ -584,7 +584,7 @@ enum CleanupOption: String, CaseIterable, Identifiable {
                 .path(self, "/Library/Application Support/Adobe/PII/com.adobe.pii.prefs", "PII prefs"),
                 .glob(self, "/Library/Application Support/Adobe/ACPLocal*", "ACPLocal"),
                 .path(self, "/Library/Application Support/regid.1986-12.com.adobe", "Adobe regid"),
-                .glob(self, "/Library/Internet Plug-Ins/AdobePDF*", "Adobe PDF 插件"),
+                .glob(self, "/Library/Internet Plug-Ins/AdobePDF*", "Adobe PDF Plug-Ins"),
                 .path(self, "/Library/Internet Plug-Ins/AdobeAAMDetect.plugin", "AdobeAAMDetect"),
                 .glob(self, "/Library/PDF Services/Save as Adobe PDF*", "Save as Adobe PDF"),
                 .path(self, "/Library/ScriptingAdditions/Adobe Unit Types.osax", "Adobe Unit Types"),
@@ -594,23 +594,23 @@ enum CleanupOption: String, CaseIterable, Identifiable {
                 .glob(self, "/Library/Internet Plug-Ins/Flash*", "Flash Plug-Ins"),
                 .glob(self, "/Library/Application Support/Macromedia*", "Macromedia Application Support"),
                 .path(self, "/usr/local/bin/RemoteUpdateManager", "RemoteUpdateManager"),
-                .path(self, "{USER_HOME}/Library/Application Support/Google/Chrome/Default/Extensions/efaidnbmnnnibpcajpcglclefindmkaj", "Acrobat Chrome 扩展"),
-                .glob(self, "{ALL_USER_HOME}/Library/Application Support/Google/Chrome/*/Extensions/efaidnbmnnnibpcajpcglclefindmkaj", "Acrobat Chrome 多配置扩展"),
-                .path(self, "{USER_HOME}/Library/Group Containers/UBF8T346G9.Office/User Content.localized/Startup.localized/PowerPoint/SaveAsAdobePDF.ppam", "Office SaveAsAdobePDF 插件"),
-                .path(self, "{USER_HOME}/Library/Group Containers/UBF8T346G9.Office/User Content.localized/Startup.localized/Word/linkCreation.dotm", "Office Adobe PDF 插件"),
-                .glob(self, "{ALL_USER_HOME}/Library/Group Containers/UBF8T346G9.Office/User Content.localized/Startup.localized/*/*Adobe*", "Office Adobe PDF 插件"),
-                .glob(self, "{ALL_USER_HOME}/Library/Group Containers/UBF8T346G9.Office/User Content.localized/Startup.localized/*/linkCreation.dotm", "Office linkCreation 插件")
+                .path(self, "{USER_HOME}/Library/Application Support/Google/Chrome/Default/Extensions/efaidnbmnnnibpcajpcglclefindmkaj", "Acrobat Chrome Extension"),
+                .glob(self, "{ALL_USER_HOME}/Library/Application Support/Google/Chrome/*/Extensions/efaidnbmnnnibpcajpcglclefindmkaj", "Multi-profile Acrobat Chrome Extension"),
+                .path(self, "{USER_HOME}/Library/Group Containers/UBF8T346G9.Office/User Content.localized/Startup.localized/PowerPoint/SaveAsAdobePDF.ppam", "Office SaveAsAdobePDF Add-in"),
+                .path(self, "{USER_HOME}/Library/Group Containers/UBF8T346G9.Office/User Content.localized/Startup.localized/Word/linkCreation.dotm", "Office Adobe PDF Add-in"),
+                .glob(self, "{ALL_USER_HOME}/Library/Group Containers/UBF8T346G9.Office/User Content.localized/Startup.localized/*/*Adobe*", "Office Adobe PDF Add-in"),
+                .glob(self, "{ALL_USER_HOME}/Library/Group Containers/UBF8T346G9.Office/User Content.localized/Startup.localized/*/linkCreation.dotm", "Office linkCreation Add-in")
             ]
         case .adobeUserData:
             return [
                 .path(self, "{USER_HOME}/.adobe", ".adobe"),
-                .path(self, "{ALL_USER_HOME}/.adobe", "多用户 .adobe"),
+                .path(self, "{ALL_USER_HOME}/.adobe", "Multi-user .adobe"),
                 .glob(self, "{USER_HOME}/Creative Cloud Files*", "Creative Cloud Files"),
-                .glob(self, "{ALL_USER_HOME}/Creative Cloud Files*", "多用户 Creative Cloud Files"),
+                .glob(self, "{ALL_USER_HOME}/Creative Cloud Files*", "Multi-user Creative Cloud Files"),
                 .glob(self, "{USER_HOME}/Library/Application Scripts/*Adobe*", "Adobe Application Scripts"),
                 .glob(self, "{USER_HOME}/Library/Application Scripts/*com.adobe*", "com.adobe Application Scripts"),
-                .glob(self, "{ALL_USER_HOME}/Library/Application Scripts/*Adobe*", "多用户 Adobe Application Scripts"),
-                .glob(self, "{ALL_USER_HOME}/Library/Application Scripts/*com.adobe*", "多用户 com.adobe Application Scripts"),
+                .glob(self, "{ALL_USER_HOME}/Library/Application Scripts/*Adobe*", "Multi-user Adobe Application Scripts"),
+                .glob(self, "{ALL_USER_HOME}/Library/Application Scripts/*com.adobe*", "Multi-user com.adobe Application Scripts"),
                 .path(self, "{USER_HOME}/Library/Application Scripts/Adobe-Hub-App", "Adobe Hub App Scripts"),
                 .glob(self, "{USER_HOME}/Library/Application Support/Adobe*", "Adobe Application Support"),
                 .glob(self, "{USER_HOME}/Library/Application Support/com.adobe*", "com.adobe Application Support"),
@@ -618,118 +618,118 @@ enum CleanupOption: String, CaseIterable, Identifiable {
                 .path(self, "{USER_HOME}/Library/Application Support/AAMUpdater", "AAMUpdater"),
                 .path(self, "{USER_HOME}/Library/Application Support/Adobe-Hub-App", "Adobe Hub App"),
                 .glob(self, "{USER_HOME}/Library/Application Support/AdobeUXP*", "AdobeUXP"),
-                .glob(self, "{USER_HOME}/Library/Application Support/AdobeGC*", "AdobeGC 用户数据"),
-                .glob(self, "{USER_HOME}/Library/Application Support/Creative Cloud*", "Creative Cloud 用户数据"),
-                .glob(self, "{USER_HOME}/Library/Application Support/CCX*", "CCX 用户数据"),
-                .glob(self, "{USER_HOME}/Library/Application Support/CEF*", "CEF 用户数据"),
-                .glob(self, "{ALL_USER_HOME}/Library/Application Support/Adobe*", "多用户 Adobe Application Support"),
-                .glob(self, "{ALL_USER_HOME}/Library/Application Support/com.adobe*", "多用户 com.adobe Application Support"),
-                .glob(self, "{ALL_USER_HOME}/Library/Application Support/Acrobat*", "多用户 Acrobat Application Support"),
-                .glob(self, "{ALL_USER_HOME}/Library/Application Support/AAMUpdater*", "多用户 AAMUpdater"),
-                .glob(self, "{ALL_USER_HOME}/Library/Application Support/AdobeUXP*", "多用户 AdobeUXP"),
-                .glob(self, "{ALL_USER_HOME}/Library/Application Support/AdobeGC*", "多用户 AdobeGC 用户数据"),
-                .glob(self, "{ALL_USER_HOME}/Library/Application Support/Creative Cloud*", "多用户 Creative Cloud 用户数据"),
-                .glob(self, "{ALL_USER_HOME}/Library/Application Support/CCX*", "多用户 CCX 用户数据"),
-                .glob(self, "{ALL_USER_HOME}/Library/Application Support/CEF*", "多用户 CEF 用户数据"),
+                .glob(self, "{USER_HOME}/Library/Application Support/AdobeGC*", "AdobeGC User Data"),
+                .glob(self, "{USER_HOME}/Library/Application Support/Creative Cloud*", "Creative Cloud User Data"),
+                .glob(self, "{USER_HOME}/Library/Application Support/CCX*", "CCX User Data"),
+                .glob(self, "{USER_HOME}/Library/Application Support/CEF*", "CEF User Data"),
+                .glob(self, "{ALL_USER_HOME}/Library/Application Support/Adobe*", "Multi-user Adobe Application Support"),
+                .glob(self, "{ALL_USER_HOME}/Library/Application Support/com.adobe*", "Multi-user com.adobe Application Support"),
+                .glob(self, "{ALL_USER_HOME}/Library/Application Support/Acrobat*", "Multi-user Acrobat Application Support"),
+                .glob(self, "{ALL_USER_HOME}/Library/Application Support/AAMUpdater*", "Multi-user AAMUpdater"),
+                .glob(self, "{ALL_USER_HOME}/Library/Application Support/AdobeUXP*", "Multi-user AdobeUXP"),
+                .glob(self, "{ALL_USER_HOME}/Library/Application Support/AdobeGC*", "Multi-user AdobeGC User Data"),
+                .glob(self, "{ALL_USER_HOME}/Library/Application Support/Creative Cloud*", "Multi-user Creative Cloud User Data"),
+                .glob(self, "{ALL_USER_HOME}/Library/Application Support/CCX*", "Multi-user CCX User Data"),
+                .glob(self, "{ALL_USER_HOME}/Library/Application Support/CEF*", "Multi-user CEF User Data"),
                 .path(self, "{USER_HOME}/Library/Application Support/io.branch", "Adobe branch data"),
                 .glob(self, "{USER_HOME}/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments/com.adobe*", "Adobe Recent Documents"),
                 .glob(self, "{USER_HOME}/Library/Containers/*adobe*", "Adobe Containers"),
                 .glob(self, "{USER_HOME}/Library/Containers/com.adobe*", "com.adobe Containers"),
-                .glob(self, "{ALL_USER_HOME}/Library/Containers/*adobe*", "多用户 Adobe Containers"),
-                .glob(self, "{ALL_USER_HOME}/Library/Containers/com.adobe*", "多用户 com.adobe Containers"),
+                .glob(self, "{ALL_USER_HOME}/Library/Containers/*adobe*", "Multi-user Adobe Containers"),
+                .glob(self, "{ALL_USER_HOME}/Library/Containers/com.adobe*", "Multi-user com.adobe Containers"),
                 .glob(self, "{USER_HOME}/Library/Group Containers/*Adobe*", "Adobe Group Containers"),
                 .glob(self, "{USER_HOME}/Library/Group Containers/*com.adobe*", "com.adobe Group Containers"),
                 .glob(self, "{USER_HOME}/Library/Group Containers/JQ525L2MZD.com.adobe*", "Adobe NGL Group Container"),
-                .glob(self, "{ALL_USER_HOME}/Library/Group Containers/*Adobe*", "多用户 Adobe Group Containers"),
-                .glob(self, "{ALL_USER_HOME}/Library/Group Containers/*com.adobe*", "多用户 com.adobe Group Containers"),
-                .glob(self, "{ALL_USER_HOME}/Library/Group Containers/JQ525L2MZD.com.adobe*", "多用户 Adobe NGL Group Container"),
+                .glob(self, "{ALL_USER_HOME}/Library/Group Containers/*Adobe*", "Multi-user Adobe Group Containers"),
+                .glob(self, "{ALL_USER_HOME}/Library/Group Containers/*com.adobe*", "Multi-user com.adobe Group Containers"),
+                .glob(self, "{ALL_USER_HOME}/Library/Group Containers/JQ525L2MZD.com.adobe*", "Multi-user Adobe NGL Group Container"),
                 .path(self, "{USER_HOME}/Library/Group Containers/Adobe-Hub-App", "Adobe Hub App Group Container"),
                 .glob(self, "{USER_HOME}/Library/WebKit/*adobe*", "Adobe WebKit"),
                 .glob(self, "{USER_HOME}/Library/WebKit/com.adobe*", "com.adobe WebKit"),
                 .glob(self, "{USER_HOME}/Library/WebKit/Databases/___IndexedDB/com.Adobe*", "Adobe IndexedDB"),
-                .glob(self, "{ALL_USER_HOME}/Library/WebKit/*adobe*", "多用户 Adobe WebKit"),
-                .glob(self, "{ALL_USER_HOME}/Library/WebKit/com.adobe*", "多用户 com.adobe WebKit"),
-                .glob(self, "{ALL_USER_HOME}/Library/WebKit/Databases/___IndexedDB/com.Adobe*", "多用户 Adobe IndexedDB"),
+                .glob(self, "{ALL_USER_HOME}/Library/WebKit/*adobe*", "Multi-user Adobe WebKit"),
+                .glob(self, "{ALL_USER_HOME}/Library/WebKit/com.adobe*", "Multi-user com.adobe WebKit"),
+                .glob(self, "{ALL_USER_HOME}/Library/WebKit/Databases/___IndexedDB/com.Adobe*", "Multi-user Adobe IndexedDB"),
                 .path(self, "{USER_HOME}/Library/NGL", "NGL"),
-                .path(self, "{ALL_USER_HOME}/Library/NGL", "多用户 NGL"),
+                .path(self, "{ALL_USER_HOME}/Library/NGL", "Multi-user NGL"),
                 .path(self, "{USER_HOME}/Library/PhotoshopCrashes", "Photoshop Crashes"),
                 .path(self, "{USER_HOME}/Documents/Adobe", "Adobe Documents"),
-                .path(self, "{ALL_USER_HOME}/Documents/Adobe", "多用户 Adobe Documents"),
-                .glob(self, "{ALL_USER_HOME}/Library/Metadata/CoreSpotlight/*adobe*", "Adobe CoreSpotlight 元数据", recursive: true, maxDepth: 6),
+                .path(self, "{ALL_USER_HOME}/Documents/Adobe", "Multi-user Adobe Documents"),
+                .glob(self, "{ALL_USER_HOME}/Library/Metadata/CoreSpotlight/*adobe*", "Adobe CoreSpotlight Metadata", recursive: true, maxDepth: 6),
                 .glob(self, "/Users/Shared/Adobe*", "Shared Adobe"),
                 .path(self, "/Users/Shared/NGL", "Shared NGL")
             ]
         case .adobePreferences:
             return [
-                .glob(self, "/Library/Preferences/com.adobe*", "系统 Adobe 偏好设置"),
-                .glob(self, "{USER_HOME}/Library/Preferences/com.adobe*", "用户 com.adobe 偏好设置"),
-                .glob(self, "{USER_HOME}/Library/Preferences/Adobe*", "用户 Adobe 偏好设置"),
-                .glob(self, "{ALL_USER_HOME}/Library/Preferences/com.adobe*", "多用户 com.adobe 偏好设置"),
-                .glob(self, "{ALL_USER_HOME}/Library/Preferences/Adobe*", "多用户 Adobe 偏好设置"),
-                .glob(self, "{USER_HOME}/Library/Preferences/*Lightroom*", "Lightroom 偏好设置"),
-                .glob(self, "{ALL_USER_HOME}/Library/Preferences/*Lightroom*", "多用户 Lightroom 偏好设置"),
-                .glob(self, "{USER_HOME}/Library/Preferences/ByHost/com.adobe*", "ByHost Adobe 偏好设置"),
-                .glob(self, "{ALL_USER_HOME}/Library/Preferences/ByHost/com.adobe*", "多用户 ByHost Adobe 偏好设置"),
-                .glob(self, "{USER_HOME}/Library/Preferences/adobe.com*", "adobe.com 偏好设置"),
-                .glob(self, "{USER_HOME}/Library/Preferences/AIRobin*", "AIRobin 偏好设置"),
-                .glob(self, "{USER_HOME}/Library/Preferences/Macromedia*", "Macromedia 偏好设置"),
-                .glob(self, "{ALL_USER_HOME}/Library/Preferences/adobe.com*", "多用户 adobe.com 偏好设置"),
-                .glob(self, "{ALL_USER_HOME}/Library/Preferences/AIRobin*", "多用户 AIRobin 偏好设置"),
-                .glob(self, "{ALL_USER_HOME}/Library/Preferences/Macromedia*", "多用户 Macromedia 偏好设置"),
+                .glob(self, "/Library/Preferences/com.adobe*", "System Adobe Preferences"),
+                .glob(self, "{USER_HOME}/Library/Preferences/com.adobe*", "User com.adobe Preferences"),
+                .glob(self, "{USER_HOME}/Library/Preferences/Adobe*", "User Adobe Preferences"),
+                .glob(self, "{ALL_USER_HOME}/Library/Preferences/com.adobe*", "Multi-user com.adobe Preferences"),
+                .glob(self, "{ALL_USER_HOME}/Library/Preferences/Adobe*", "Multi-user Adobe Preferences"),
+                .glob(self, "{USER_HOME}/Library/Preferences/*Lightroom*", "Lightroom Preferences"),
+                .glob(self, "{ALL_USER_HOME}/Library/Preferences/*Lightroom*", "Multi-user Lightroom Preferences"),
+                .glob(self, "{USER_HOME}/Library/Preferences/ByHost/com.adobe*", "ByHost Adobe Preferences"),
+                .glob(self, "{ALL_USER_HOME}/Library/Preferences/ByHost/com.adobe*", "Multi-user ByHost Adobe Preferences"),
+                .glob(self, "{USER_HOME}/Library/Preferences/adobe.com*", "adobe.com Preferences"),
+                .glob(self, "{USER_HOME}/Library/Preferences/AIRobin*", "AIRobin Preferences"),
+                .glob(self, "{USER_HOME}/Library/Preferences/Macromedia*", "Macromedia Preferences"),
+                .glob(self, "{ALL_USER_HOME}/Library/Preferences/adobe.com*", "Multi-user adobe.com Preferences"),
+                .glob(self, "{ALL_USER_HOME}/Library/Preferences/AIRobin*", "Multi-user AIRobin Preferences"),
+                .glob(self, "{ALL_USER_HOME}/Library/Preferences/Macromedia*", "Multi-user Macromedia Preferences"),
                 .glob(self, "{USER_HOME}/Library/Saved Application State/com.adobe*", "Adobe Saved State"),
                 .glob(self, "{USER_HOME}/Library/Saved Application State/*adobe*", "Adobe Saved State"),
-                .glob(self, "{ALL_USER_HOME}/Library/Saved Application State/com.adobe*", "多用户 Adobe Saved State"),
-                .glob(self, "{ALL_USER_HOME}/Library/Saved Application State/*adobe*", "多用户 Adobe Saved State")
+                .glob(self, "{ALL_USER_HOME}/Library/Saved Application State/com.adobe*", "Multi-user Adobe Saved State"),
+                .glob(self, "{ALL_USER_HOME}/Library/Saved Application State/*adobe*", "Multi-user Adobe Saved State")
             ] + Self.userPathTargets(for: self)
         case .adobeCaches:
             return [
-                .glob(self, "{USER_HOME}/Library/Caches/Adobe*", "Adobe 缓存"),
-                .glob(self, "{USER_HOME}/Library/Caches/adobe*", "adobe 缓存"),
-                .glob(self, "{USER_HOME}/Library/Caches/com.adobe*", "com.adobe 缓存"),
-                .glob(self, "{ALL_USER_HOME}/Library/Caches/Adobe*", "多用户 Adobe 缓存"),
-                .glob(self, "{ALL_USER_HOME}/Library/Caches/adobe*", "多用户 adobe 缓存"),
-                .glob(self, "{ALL_USER_HOME}/Library/Caches/com.adobe*", "多用户 com.adobe 缓存"),
-                .glob(self, "{USER_HOME}/Library/Caches/Acrobat*", "Acrobat 缓存"),
-                .glob(self, "{USER_HOME}/Library/Caches/AI_*", "Illustrator 缓存"),
-                .glob(self, "{ALL_USER_HOME}/Library/Caches/Acrobat*", "多用户 Acrobat 缓存"),
-                .glob(self, "{ALL_USER_HOME}/Library/Caches/AI_*", "多用户 Illustrator 缓存"),
-                .path(self, "{USER_HOME}/Library/Caches/CSXS", "CSXS 缓存"),
-                .path(self, "{USER_HOME}/Library/Caches/UXPLogs", "UXPLogs 缓存"),
-                .glob(self, "{USER_HOME}/Library/Caches/com.crashlytics.data/com.adobe*", "Adobe Crashlytics 缓存"),
-                .glob(self, "{USER_HOME}/Library/Caches/com.apple.nsurlsessiond/Downloads/*adobe*", "Adobe nsurlsessiond 缓存"),
-                .glob(self, "{ALL_USER_HOME}/Library/Caches/com.apple.nsurlsessiond/Downloads/*adobe*", "多用户 Adobe nsurlsessiond 缓存"),
-                .glob(self, "/Library/Caches/*Adobe*", "系统 Adobe 缓存"),
-                .glob(self, "/Library/Caches/*adobe*", "系统 adobe 缓存"),
-                .glob(self, "/Library/Caches/Acrobat*", "系统 Acrobat 缓存"),
-                .glob(self, "/Library/Caches/AI_*", "系统 Illustrator 缓存"),
-                .glob(self, "/Library/Caches/com.apple.nsurlsessiond/Downloads/*adobe*", "系统 Adobe nsurlsessiond 缓存"),
-                .path(self, "/Library/Caches/com.crashlytics.data", "系统 Crashlytics 缓存"),
+                .glob(self, "{USER_HOME}/Library/Caches/Adobe*", "Adobe Caches"),
+                .glob(self, "{USER_HOME}/Library/Caches/adobe*", "adobe Caches"),
+                .glob(self, "{USER_HOME}/Library/Caches/com.adobe*", "com.adobe Caches"),
+                .glob(self, "{ALL_USER_HOME}/Library/Caches/Adobe*", "Multi-user Adobe Caches"),
+                .glob(self, "{ALL_USER_HOME}/Library/Caches/adobe*", "Multi-user adobe Caches"),
+                .glob(self, "{ALL_USER_HOME}/Library/Caches/com.adobe*", "Multi-user com.adobe Caches"),
+                .glob(self, "{USER_HOME}/Library/Caches/Acrobat*", "Acrobat Caches"),
+                .glob(self, "{USER_HOME}/Library/Caches/AI_*", "Illustrator Caches"),
+                .glob(self, "{ALL_USER_HOME}/Library/Caches/Acrobat*", "Multi-user Acrobat Caches"),
+                .glob(self, "{ALL_USER_HOME}/Library/Caches/AI_*", "Multi-user Illustrator Caches"),
+                .path(self, "{USER_HOME}/Library/Caches/CSXS", "CSXS Caches"),
+                .path(self, "{USER_HOME}/Library/Caches/UXPLogs", "UXPLogs Caches"),
+                .glob(self, "{USER_HOME}/Library/Caches/com.crashlytics.data/com.adobe*", "Adobe Crashlytics Caches"),
+                .glob(self, "{USER_HOME}/Library/Caches/com.apple.nsurlsessiond/Downloads/*adobe*", "Adobe nsurlsessiond Caches"),
+                .glob(self, "{ALL_USER_HOME}/Library/Caches/com.apple.nsurlsessiond/Downloads/*adobe*", "Multi-user Adobe nsurlsessiond Caches"),
+                .glob(self, "/Library/Caches/*Adobe*", "System Adobe Caches"),
+                .glob(self, "/Library/Caches/*adobe*", "System adobe Caches"),
+                .glob(self, "/Library/Caches/Acrobat*", "System Acrobat Caches"),
+                .glob(self, "/Library/Caches/AI_*", "System Illustrator Caches"),
+                .glob(self, "/Library/Caches/com.apple.nsurlsessiond/Downloads/*adobe*", "System Adobe nsurlsessiond Caches"),
+                .path(self, "/Library/Caches/com.crashlytics.data", "System Crashlytics Caches"),
                 .glob(self, "{USER_HOME}/Library/Cookies/com.adobe*", "Adobe Cookies"),
                 .glob(self, "{USER_HOME}/Library/Cookies/*adobe*", "Adobe Cookies"),
-                .glob(self, "{ALL_USER_HOME}/Library/Cookies/com.adobe*", "多用户 Adobe Cookies"),
-                .glob(self, "{ALL_USER_HOME}/Library/Cookies/*adobe*", "多用户 Adobe Cookies"),
+                .glob(self, "{ALL_USER_HOME}/Library/Cookies/com.adobe*", "Multi-user Adobe Cookies"),
+                .glob(self, "{ALL_USER_HOME}/Library/Cookies/*adobe*", "Multi-user Adobe Cookies"),
                 .glob(self, "{USER_HOME}/Library/HTTPStorages/*Adobe*", "Adobe HTTPStorages"),
                 .glob(self, "{USER_HOME}/Library/HTTPStorages/com.adobe*", "com.adobe HTTPStorages"),
                 .glob(self, "{USER_HOME}/Library/HTTPStorages/*adobe*", "adobe HTTPStorages"),
-                .glob(self, "{ALL_USER_HOME}/Library/HTTPStorages/*Adobe*", "多用户 Adobe HTTPStorages"),
-                .glob(self, "{ALL_USER_HOME}/Library/HTTPStorages/com.adobe*", "多用户 com.adobe HTTPStorages"),
-                .glob(self, "{ALL_USER_HOME}/Library/HTTPStorages/*adobe*", "多用户 adobe HTTPStorages"),
+                .glob(self, "{ALL_USER_HOME}/Library/HTTPStorages/*Adobe*", "Multi-user Adobe HTTPStorages"),
+                .glob(self, "{ALL_USER_HOME}/Library/HTTPStorages/com.adobe*", "Multi-user com.adobe HTTPStorages"),
+                .glob(self, "{ALL_USER_HOME}/Library/HTTPStorages/*adobe*", "Multi-user adobe HTTPStorages"),
                 .path(self, "{USER_HOME}/Library/HTTPStorages/Creative Cloud Content Manager.node", "Creative Cloud HTTPStorage"),
-                .glob(self, "/private/tmp/*adobe*", "Adobe 临时文件"),
-                .glob(self, "/private/tmp/*Adobe*", "Adobe 临时文件"),
-                .glob(self, "/private/tmp/.adobe*", "隐藏 Adobe 临时文件"),
-                .glob(self, "/private/tmp/*CCLBS*", "CCLBS 临时文件"),
-                .glob(self, "/private/var/folders/*adobe*", "Adobe var 临时文件", recursive: true, maxDepth: 10),
-                .glob(self, "/private/var/folders/*Adobe*", "Adobe var 临时文件", recursive: true, maxDepth: 10),
-                .glob(self, "/private/var/folders/*CCLBS*", "CCLBS var 临时文件", recursive: true, maxDepth: 10)
+                .glob(self, "/private/tmp/*adobe*", "Adobe Temp Files"),
+                .glob(self, "/private/tmp/*Adobe*", "Adobe Temp Files"),
+                .glob(self, "/private/tmp/.adobe*", "Hidden Adobe Temp Files"),
+                .glob(self, "/private/tmp/*CCLBS*", "CCLBS Temp Files"),
+                .glob(self, "/private/var/folders/*adobe*", "Adobe var Temp Files", recursive: true, maxDepth: 10),
+                .glob(self, "/private/var/folders/*Adobe*", "Adobe var Temp Files", recursive: true, maxDepth: 10),
+                .glob(self, "/private/var/folders/*CCLBS*", "CCLBS var Temp Files", recursive: true, maxDepth: 10)
             ]
         case .adobeLicenses:
             return [
                 .path(self, "/Library/Application Support/Adobe/Adobe PCD", "Adobe PCD"),
                 .path(self, "/Library/Application Support/Adobe/SLCache", "SLCache"),
                 .path(self, "/Library/Application Support/Adobe/SLStore", "SLStore"),
-                .path(self, "/Library/Application Support/Adobe/OOBE", "系统 OOBE"),
-                .path(self, "/Library/Application Support/Adobe/IMS", "系统 IMS"),
+                .path(self, "/Library/Application Support/Adobe/OOBE", "System OOBE"),
+                .path(self, "/Library/Application Support/Adobe/IMS", "System IMS"),
                 .path(self, "/Library/Application Support/Adobe/OperatingConfigs", "OperatingConfigs"),
                 .path(self, "/Library/Application Support/Adobe/Activation", "Activation"),
                 .path(self, "/Library/Application Support/Adobe/AdobeGCClient", "AdobeGCClient"),
@@ -742,20 +742,20 @@ enum CleanupOption: String, CaseIterable, Identifiable {
                 .path(self, "/Users/Shared/Adobe/IMS", "Shared IMS"),
                 .path(self, "/Users/Shared/Adobe/NGL", "Shared Adobe NGL"),
                 .path(self, "/Users/Shared/NGL", "Shared NGL"),
-                .path(self, "{USER_HOME}/Library/Application Support/Adobe/OOBE", "用户 OOBE"),
-                .path(self, "{USER_HOME}/Library/Application Support/Adobe/IMS", "用户 IMS"),
-                .path(self, "{USER_HOME}/Library/Application Support/Adobe/SLCache", "用户 SLCache"),
-                .path(self, "{USER_HOME}/Library/Application Support/Adobe/SLStore", "用户 SLStore"),
-                .path(self, "{USER_HOME}/Library/Application Support/Adobe/OperatingConfigs", "用户 OperatingConfigs"),
-                .path(self, "{USER_HOME}/Library/NGL", "用户 NGL"),
-                .glob(self, "{USER_HOME}/Library/Group Containers/JQ525L2MZD.com.adobe.NGL*", "用户 NGL Group Container"),
-                .path(self, "{ALL_USER_HOME}/Library/Application Support/Adobe/OOBE", "多用户 OOBE"),
-                .path(self, "{ALL_USER_HOME}/Library/Application Support/Adobe/IMS", "多用户 IMS"),
-                .path(self, "{ALL_USER_HOME}/Library/Application Support/Adobe/SLCache", "多用户 SLCache"),
-                .path(self, "{ALL_USER_HOME}/Library/Application Support/Adobe/SLStore", "多用户 SLStore"),
-                .path(self, "{ALL_USER_HOME}/Library/Application Support/Adobe/OperatingConfigs", "多用户 OperatingConfigs"),
-                .path(self, "{ALL_USER_HOME}/Library/NGL", "多用户 NGL"),
-                .glob(self, "{ALL_USER_HOME}/Library/Group Containers/JQ525L2MZD.com.adobe.NGL*", "多用户 NGL Group Container"),
+                .path(self, "{USER_HOME}/Library/Application Support/Adobe/OOBE", "User OOBE"),
+                .path(self, "{USER_HOME}/Library/Application Support/Adobe/IMS", "User IMS"),
+                .path(self, "{USER_HOME}/Library/Application Support/Adobe/SLCache", "User SLCache"),
+                .path(self, "{USER_HOME}/Library/Application Support/Adobe/SLStore", "User SLStore"),
+                .path(self, "{USER_HOME}/Library/Application Support/Adobe/OperatingConfigs", "User OperatingConfigs"),
+                .path(self, "{USER_HOME}/Library/NGL", "User NGL"),
+                .glob(self, "{USER_HOME}/Library/Group Containers/JQ525L2MZD.com.adobe.NGL*", "User NGL Group Container"),
+                .path(self, "{ALL_USER_HOME}/Library/Application Support/Adobe/OOBE", "Multi-user OOBE"),
+                .path(self, "{ALL_USER_HOME}/Library/Application Support/Adobe/IMS", "Multi-user IMS"),
+                .path(self, "{ALL_USER_HOME}/Library/Application Support/Adobe/SLCache", "Multi-user SLCache"),
+                .path(self, "{ALL_USER_HOME}/Library/Application Support/Adobe/SLStore", "Multi-user SLStore"),
+                .path(self, "{ALL_USER_HOME}/Library/Application Support/Adobe/OperatingConfigs", "Multi-user OperatingConfigs"),
+                .path(self, "{ALL_USER_HOME}/Library/NGL", "Multi-user NGL"),
+                .glob(self, "{ALL_USER_HOME}/Library/Group Containers/JQ525L2MZD.com.adobe.NGL*", "Multi-user NGL Group Container"),
                 .glob(self, "/private/var/db/receipts/com.adobe*", "Adobe Receipts"),
                 .glob(self, "/private/var/db/receipts/*Photoshop*", "Photoshop Receipts"),
                 .glob(self, "/private/var/db/receipts/*CreativeCloud*", "CreativeCloud Receipts"),
@@ -764,60 +764,60 @@ enum CleanupOption: String, CaseIterable, Identifiable {
                 .glob(self, "/private/var/db/receipts/*AntiCC*", "AntiCC Receipts"),
                 .glob(self, "/private/var/db/receipts/*.RiD.*", "RiD Receipts"),
                 .glob(self, "/private/var/db/receipts/*.CCRuntime.*", "CCRuntime Receipts"),
-                .shell(self, "/bin/sh -c '/usr/sbin/pkgutil --pkgs | /usr/bin/grep -i \"adobe\\|photoshop\\|illustrator\\|creativecloud\\|acrobat\\|ccx\\|coresync\\|ngl\\|agm\\|ags\" | /usr/bin/grep -vi \"adobe downloader\\|adobe-downloader\\|com.x1a0he\" | while IFS= read -r pkg; do /usr/sbin/pkgutil --forget \"$pkg\" >/dev/null 2>&1 || true; done'", "注销 Adobe 安装收据", kind: .shell)
+                .shell(self, "/bin/sh -c '/usr/sbin/pkgutil --pkgs | /usr/bin/grep -i \"adobe\\|photoshop\\|illustrator\\|creativecloud\\|acrobat\\|ccx\\|coresync\\|ngl\\|agm\\|ags\" | /usr/bin/grep -vi \"adobe downloader\\|adobe-downloader\\|com.x1a0he\" | while IFS= read -r pkg; do /usr/sbin/pkgutil --forget \"$pkg\" >/dev/null 2>&1 || true; done'", "Unregister Adobe installer receipts", kind: .shell)
             ]
         case .adobeLogs:
             return [
-                .glob(self, "{USER_HOME}/Library/Logs/Adobe*", "Adobe 日志"),
-                .glob(self, "{USER_HOME}/Library/Logs/adobe*", "adobe 日志"),
-                .glob(self, "{ALL_USER_HOME}/Library/Logs/Adobe*", "多用户 Adobe 日志"),
-                .glob(self, "{ALL_USER_HOME}/Library/Logs/adobe*", "多用户 adobe 日志"),
-                .path(self, "{USER_HOME}/Library/Logs/Adobe Creative Cloud Cleaner Tool.log", "Creative Cloud Cleaner 日志"),
-                .path(self, "{USER_HOME}/Library/Logs/CreativeCloud", "CreativeCloud 日志"),
-                .path(self, "{ALL_USER_HOME}/Library/Logs/CreativeCloud", "多用户 CreativeCloud 日志"),
-                .path(self, "/Library/Logs/CreativeCloud", "系统 CreativeCloud 日志"),
-                .path(self, "{USER_HOME}/Library/Logs/CSXS", "CSXS 日志"),
+                .glob(self, "{USER_HOME}/Library/Logs/Adobe*", "Adobe Logs"),
+                .glob(self, "{USER_HOME}/Library/Logs/adobe*", "adobe Logs"),
+                .glob(self, "{ALL_USER_HOME}/Library/Logs/Adobe*", "Multi-user Adobe Logs"),
+                .glob(self, "{ALL_USER_HOME}/Library/Logs/adobe*", "Multi-user adobe Logs"),
+                .path(self, "{USER_HOME}/Library/Logs/Adobe Creative Cloud Cleaner Tool.log", "Creative Cloud Cleaner Log"),
+                .path(self, "{USER_HOME}/Library/Logs/CreativeCloud", "CreativeCloud Logs"),
+                .path(self, "{ALL_USER_HOME}/Library/Logs/CreativeCloud", "Multi-user CreativeCloud Logs"),
+                .path(self, "/Library/Logs/CreativeCloud", "System CreativeCloud Logs"),
+                .path(self, "{USER_HOME}/Library/Logs/CSXS", "CSXS Logs"),
                 .path(self, "{USER_HOME}/Library/Logs/amt3.log", "amt3.log"),
                 .path(self, "{USER_HOME}/Library/Logs/CoreSyncInstall.log", "CoreSyncInstall.log"),
                 .glob(self, "{USER_HOME}/Library/Logs/CrashReporter/*Adobe*", "Adobe CrashReporter"),
-                .glob(self, "{ALL_USER_HOME}/Library/Logs/CrashReporter/*Adobe*", "多用户 Adobe CrashReporter"),
+                .glob(self, "{ALL_USER_HOME}/Library/Logs/CrashReporter/*Adobe*", "Multi-user Adobe CrashReporter"),
                 .path(self, "{USER_HOME}/Library/Logs/acroLicLog.log", "acroLicLog.log"),
                 .path(self, "{USER_HOME}/Library/Logs/acroNGLLog.txt", "acroNGLLog.txt"),
                 .glob(self, "{USER_HOME}/Library/Logs/DiagnosticReports/*Adobe*", "Adobe DiagnosticReports"),
-                .glob(self, "{ALL_USER_HOME}/Library/Logs/DiagnosticReports/*Adobe*", "多用户 Adobe DiagnosticReports"),
+                .glob(self, "{ALL_USER_HOME}/Library/Logs/DiagnosticReports/*Adobe*", "Multi-user Adobe DiagnosticReports"),
                 .path(self, "{USER_HOME}/Library/Logs/distNGLLog.txt", "distNGLLog.txt"),
-                .glob(self, "{USER_HOME}/Library/Logs/NGL*", "NGL 日志"),
-                .glob(self, "{ALL_USER_HOME}/Library/Logs/NGL*", "多用户 NGL 日志"),
+                .glob(self, "{USER_HOME}/Library/Logs/NGL*", "NGL Logs"),
+                .glob(self, "{ALL_USER_HOME}/Library/Logs/NGL*", "Multi-user NGL Logs"),
                 .path(self, "{USER_HOME}/Library/Logs/oobelib.log", "oobelib.log"),
-                .glob(self, "{USER_HOME}/Library/Logs/PDApp*", "PDApp 日志"),
-                .glob(self, "/Library/Logs/adobe*", "系统 adobe 日志"),
-                .glob(self, "/Library/Logs/Adobe*", "系统 Adobe 日志"),
-                .glob(self, "/Library/Logs/DiagnosticReports/*Adobe*", "系统 Adobe DiagnosticReports"),
-                .glob(self, "/Library/Application Support/CrashReporter/*Adobe*", "系统 Adobe CrashReporter"),
-                .glob(self, "{USER_HOME}/Library/Application Support/CrashReporter/*Adobe*", "用户 Adobe CrashReporter")
+                .glob(self, "{USER_HOME}/Library/Logs/PDApp*", "PDApp Logs"),
+                .glob(self, "/Library/Logs/adobe*", "System adobe Logs"),
+                .glob(self, "/Library/Logs/Adobe*", "System Adobe Logs"),
+                .glob(self, "/Library/Logs/DiagnosticReports/*Adobe*", "System Adobe DiagnosticReports"),
+                .glob(self, "/Library/Application Support/CrashReporter/*Adobe*", "System Adobe CrashReporter"),
+                .glob(self, "{USER_HOME}/Library/Application Support/CrashReporter/*Adobe*", "User Adobe CrashReporter")
             ]
         case .adobeServices:
             return Self.safeAdobeProcessNames.map {
-                .shell(self, "/usr/bin/killall -9 \"\($0)\" 2>/dev/null || true", "终止 \($0)", kind: .process)
+                .shell(self, "/usr/bin/killall -9 \"\($0)\" 2>/dev/null || true", "Terminate \($0)", kind: .process)
             } + [
-                .shell(self, "/bin/ps axo pid,command | /usr/bin/grep -i 'Adobe' | /usr/bin/grep -v 'Adobe Downloader' | /usr/bin/grep -v 'Adobe-Downloader.helper' | /usr/bin/grep -v grep | /usr/bin/awk '{print $1}' | /usr/bin/xargs /bin/kill -9 2>/dev/null || true", "终止 Adobe 相关进程", kind: .process),
-                .shell(self, "/bin/ps axo pid,command | /usr/bin/grep -i 'node' | /usr/bin/grep -iE 'Adobe|Creative Cloud|com\\.adobe' | /usr/bin/grep -v 'Adobe Downloader' | /usr/bin/grep -v grep | /usr/bin/awk '{print $1}' | /usr/bin/xargs /bin/kill -9 2>/dev/null || true", "终止 Adobe node 进程", kind: .process),
-                .shell(self, "/bin/launchctl bootout gui/{USER_UID} /Library/LaunchAgents/com.adobe.* 2>/dev/null || true", "卸载系统 Adobe LaunchAgent", kind: .launchctl),
-                .shell(self, "/bin/launchctl bootout gui/{USER_UID} {USER_HOME}/Library/LaunchAgents/com.adobe.* 2>/dev/null || true", "卸载用户 Adobe LaunchAgent", kind: .launchctl),
-                .shell(self, "/bin/launchctl bootout system /Library/LaunchDaemons/com.adobe.* 2>/dev/null || true", "卸载 Adobe LaunchDaemon", kind: .launchctl),
-                .shell(self, "/bin/launchctl bootout system /Library/LaunchDaemons/*adobe* 2>/dev/null || true", "卸载通配 Adobe LaunchDaemon", kind: .launchctl),
-                .shell(self, "/bin/launchctl bootout gui/{ALL_USER_UID} {ALL_USER_HOME}/Library/LaunchAgents/*adobe* 2>/dev/null || true", "卸载多用户通配 Adobe LaunchAgent", kind: .launchctl),
-                .shell(self, "/bin/launchctl remove com.adobe.AdobeCreativeCloud 2>/dev/null || true", "移除 Creative Cloud 服务", kind: .launchctl),
-                .shell(self, "/bin/launchctl remove com.adobe.AdobeGenuineService.plist 2>/dev/null || true", "移除 Genuine Service", kind: .launchctl),
-                .shell(self, "/bin/sh -c '/bin/launchctl print system 2>/dev/null | /usr/bin/grep -io \"com\\.adobe[^ ]*\" | /usr/bin/sort -u | while IFS= read -r label; do /bin/launchctl bootout system \"$label\" >/dev/null 2>&1 || /bin/launchctl remove \"$label\" >/dev/null 2>&1 || true; done'", "动态卸载系统 Adobe 服务", kind: .launchctl),
-                .shell(self, "/bin/sh -c '/bin/launchctl print gui/{ALL_USER_UID} 2>/dev/null | /usr/bin/grep -io \"com\\.adobe[^ ]*\" | /usr/bin/sort -u | while IFS= read -r label; do /bin/launchctl bootout gui/{ALL_USER_UID} \"$label\" >/dev/null 2>&1 || /bin/launchctl remove \"$label\" >/dev/null 2>&1 || true; done'", "动态卸载用户 Adobe 服务", kind: .launchctl),
-                .glob(self, "/Library/LaunchAgents/com.adobe.*", "系统 Adobe LaunchAgents"),
-                .glob(self, "/Library/LaunchAgents/*adobe*", "系统通配 Adobe LaunchAgents"),
+                .shell(self, "/bin/ps axo pid,command | /usr/bin/grep -i 'Adobe' | /usr/bin/grep -v 'Adobe Downloader' | /usr/bin/grep -v 'Adobe-Downloader.helper' | /usr/bin/grep -v grep | /usr/bin/awk '{print $1}' | /usr/bin/xargs /bin/kill -9 2>/dev/null || true", "Terminate Adobe-related processes", kind: .process),
+                .shell(self, "/bin/ps axo pid,command | /usr/bin/grep -i 'node' | /usr/bin/grep -iE 'Adobe|Creative Cloud|com\\.adobe' | /usr/bin/grep -v 'Adobe Downloader' | /usr/bin/grep -v grep | /usr/bin/awk '{print $1}' | /usr/bin/xargs /bin/kill -9 2>/dev/null || true", "Terminate Adobe node processes", kind: .process),
+                .shell(self, "/bin/launchctl bootout gui/{USER_UID} /Library/LaunchAgents/com.adobe.* 2>/dev/null || true", "Unload System Adobe LaunchAgent", kind: .launchctl),
+                .shell(self, "/bin/launchctl bootout gui/{USER_UID} {USER_HOME}/Library/LaunchAgents/com.adobe.* 2>/dev/null || true", "Unload User Adobe LaunchAgent", kind: .launchctl),
+                .shell(self, "/bin/launchctl bootout system /Library/LaunchDaemons/com.adobe.* 2>/dev/null || true", "Unload Adobe LaunchDaemon", kind: .launchctl),
+                .shell(self, "/bin/launchctl bootout system /Library/LaunchDaemons/*adobe* 2>/dev/null || true", "Unload Wildcard Adobe LaunchDaemon", kind: .launchctl),
+                .shell(self, "/bin/launchctl bootout gui/{ALL_USER_UID} {ALL_USER_HOME}/Library/LaunchAgents/*adobe* 2>/dev/null || true", "Unload Multi-user Wildcard Adobe LaunchAgent", kind: .launchctl),
+                .shell(self, "/bin/launchctl remove com.adobe.AdobeCreativeCloud 2>/dev/null || true", "Remove Creative Cloud Service", kind: .launchctl),
+                .shell(self, "/bin/launchctl remove com.adobe.AdobeGenuineService.plist 2>/dev/null || true", "Remove Genuine Service", kind: .launchctl),
+                .shell(self, "/bin/sh -c '/bin/launchctl print system 2>/dev/null | /usr/bin/grep -io \"com\\.adobe[^ ]*\" | /usr/bin/sort -u | while IFS= read -r label; do /bin/launchctl bootout system \"$label\" >/dev/null 2>&1 || /bin/launchctl remove \"$label\" >/dev/null 2>&1 || true; done'", "Dynamically unload System Adobe Services", kind: .launchctl),
+                .shell(self, "/bin/sh -c '/bin/launchctl print gui/{ALL_USER_UID} 2>/dev/null | /usr/bin/grep -io \"com\\.adobe[^ ]*\" | /usr/bin/sort -u | while IFS= read -r label; do /bin/launchctl bootout gui/{ALL_USER_UID} \"$label\" >/dev/null 2>&1 || /bin/launchctl remove \"$label\" >/dev/null 2>&1 || true; done'", "Dynamically unload User Adobe Services", kind: .launchctl),
+                .glob(self, "/Library/LaunchAgents/com.adobe.*", "System Adobe LaunchAgents"),
+                .glob(self, "/Library/LaunchAgents/*adobe*", "System Wildcard Adobe LaunchAgents"),
                 .glob(self, "/Library/LaunchDaemons/com.adobe.*", "Adobe LaunchDaemons"),
-                .glob(self, "/Library/LaunchDaemons/*adobe*", "通配 Adobe LaunchDaemons"),
-                .glob(self, "{USER_HOME}/Library/LaunchAgents/com.adobe.*", "用户 Adobe LaunchAgents"),
-                .glob(self, "{ALL_USER_HOME}/Library/LaunchAgents/com.adobe.*", "多用户 Adobe LaunchAgents"),
-                .glob(self, "{ALL_USER_HOME}/Library/LaunchAgents/*adobe*", "多用户通配 Adobe LaunchAgents"),
+                .glob(self, "/Library/LaunchDaemons/*adobe*", "Wildcard Adobe LaunchDaemons"),
+                .glob(self, "{USER_HOME}/Library/LaunchAgents/com.adobe.*", "User Adobe LaunchAgents"),
+                .glob(self, "{ALL_USER_HOME}/Library/LaunchAgents/com.adobe.*", "Multi-user Adobe LaunchAgents"),
+                .glob(self, "{ALL_USER_HOME}/Library/LaunchAgents/*adobe*", "Multi-user Wildcard Adobe LaunchAgents"),
                 .glob(self, "/Library/LaunchAgents/com.adobe.ARMDCHelper*", "ARMDCHelper LaunchAgent"),
                 .path(self, "/Library/LaunchAgents/com.adobe.AdobeCreativeCloud.plist", "Creative Cloud LaunchAgent"),
                 .path(self, "/Library/LaunchAgents/com.adobe.ccxprocess.plist", "CCXProcess LaunchAgent")
@@ -836,13 +836,13 @@ enum CleanupOption: String, CaseIterable, Identifiable {
                 .shell(self, Self.userKeychainDeleteCommand(itemClass: "internet-password", matchFlag: "-s", value: "services.acrobat.com"), "Acrobat Services", kind: .keychain),
                 .shell(self, Self.userKeychainDeleteCommand(itemClass: "certificate", matchFlag: "-c", value: "Adobe Content Certificate"), "Adobe Content Certificate", kind: .keychain),
                 .shell(self, Self.userKeychainDeleteCommand(itemClass: "certificate", matchFlag: "-c", value: "Adobe Intermediate CA"), "Adobe Intermediate CA", kind: .keychain),
-                .shell(self, Self.dynamicKeychainDeleteCommand(keychain: "{ALL_USER_LOGIN_KEYCHAIN}", userUID: "{ALL_USER_UID}", itemClass: "generic-password"), "动态删除用户 Adobe 密码项", kind: .keychain),
-                .shell(self, Self.dynamicKeychainDeleteCommand(keychain: "{ALL_USER_LOGIN_KEYCHAIN}", userUID: "{ALL_USER_UID}", itemClass: "certificate"), "动态删除用户 Adobe 证书", kind: .keychain),
-                .shell(self, Self.systemKeychainDeleteCommand(itemClass: "generic-password", matchFlag: "-s", value: "Adobe App Info"), "系统 Adobe App Info", kind: .keychain),
-                .shell(self, Self.systemKeychainDeleteCommand(itemClass: "generic-password", matchFlag: "-s", value: "Adobe User"), "系统 Adobe User", kind: .keychain),
-                .shell(self, Self.systemKeychainDeleteCommand(itemClass: "certificate", matchFlag: "-c", value: "Adobe Content Certificate"), "系统 Adobe Content Certificate", kind: .keychain),
-                .shell(self, Self.dynamicKeychainDeleteCommand(keychain: "/Library/Keychains/System.keychain", itemClass: "generic-password"), "动态删除系统 Adobe 密码项", kind: .keychain),
-                .shell(self, Self.dynamicKeychainDeleteCommand(keychain: "/Library/Keychains/System.keychain", itemClass: "certificate"), "动态删除系统 Adobe 证书", kind: .keychain)
+                .shell(self, Self.dynamicKeychainDeleteCommand(keychain: "{ALL_USER_LOGIN_KEYCHAIN}", userUID: "{ALL_USER_UID}", itemClass: "generic-password"), "Dynamically delete User Adobe Passwords", kind: .keychain),
+                .shell(self, Self.dynamicKeychainDeleteCommand(keychain: "{ALL_USER_LOGIN_KEYCHAIN}", userUID: "{ALL_USER_UID}", itemClass: "certificate"), "Dynamically delete User Adobe Certificates", kind: .keychain),
+                .shell(self, Self.systemKeychainDeleteCommand(itemClass: "generic-password", matchFlag: "-s", value: "Adobe App Info"), "System Adobe App Info", kind: .keychain),
+                .shell(self, Self.systemKeychainDeleteCommand(itemClass: "generic-password", matchFlag: "-s", value: "Adobe User"), "System Adobe User", kind: .keychain),
+                .shell(self, Self.systemKeychainDeleteCommand(itemClass: "certificate", matchFlag: "-c", value: "Adobe Content Certificate"), "System Adobe Content Certificate", kind: .keychain),
+                .shell(self, Self.dynamicKeychainDeleteCommand(keychain: "/Library/Keychains/System.keychain", itemClass: "generic-password"), "Dynamically delete System Adobe Passwords", kind: .keychain),
+                .shell(self, Self.dynamicKeychainDeleteCommand(keychain: "/Library/Keychains/System.keychain", itemClass: "certificate"), "Dynamically delete System Adobe Certificates", kind: .keychain)
             ]
         case .adobeGenuineService:
             return [
@@ -858,11 +858,11 @@ enum CleanupOption: String, CaseIterable, Identifiable {
             ]
         case .adobeHosts:
             return [
-                .shell(self, Self.hostsCleanupCommand, "清理 hosts Adobe 条目", kind: .hosts)
+                .shell(self, Self.hostsCleanupCommand, "Clean up Adobe entries in hosts", kind: .hosts)
             ]
         case .c4dRedGiant:
             return Self.safeC4DProcessNames.map {
-                .shell(self, "/usr/bin/killall -9 \"\($0)\" 2>/dev/null || true", "终止 \($0)", kind: .process)
+                .shell(self, "/usr/bin/killall -9 \"\($0)\" 2>/dev/null || true", "Terminate \($0)", kind: .process)
             } + Self.c4dPathTargets(for: self)
         }
     }
@@ -871,7 +871,7 @@ enum CleanupOption: String, CaseIterable, Identifiable {
     set -eu
     hosts_path=/etc/hosts
     if [ -L "$hosts_path" ] || [ ! -f "$hosts_path" ]; then
-        echo "Hosts 清理失败：目标必须是普通文件，且不能是符号链接" >&2
+        echo "Hosts cleanup failed: target must be a regular file and not a symlink" >&2
         exit 1
     fi
 
@@ -879,12 +879,12 @@ enum CleanupOption: String, CaseIterable, Identifiable {
     /usr/bin/grep -i -e 'adobe' -e 'hstatic.io' "$hosts_path" >/dev/null || match_status=$?
     case "$match_status" in
         0) ;;
-        1) echo "未发现需要清理的 Hosts 条目"; exit 0 ;;
+        1) echo "No hosts entries found to clean up"; exit 0 ;;
         *) exit "$match_status" ;;
     esac
 
     backup_dir=$(/usr/bin/mktemp -d /private/etc/.hosts-cleanup.XXXXXXXX)
-    trap 'result=$?; if [ "$result" -ne 0 ]; then printf "Hosts 清理失败，恢复文件目录：%s\n" "$backup_dir" >&2; fi' EXIT
+    trap 'result=$?; if [ "$result" -ne 0 ]; then printf "Hosts cleanup failed, backup directory: %s\n" "$backup_dir" >&2; fi' EXIT
     backup_path="$backup_dir/hosts.original"
     staged_path="$backup_dir/hosts.cleaned"
     /bin/cp -p "$hosts_path" "$backup_path"
@@ -897,7 +897,7 @@ enum CleanupOption: String, CaseIterable, Identifiable {
     fi
 
     if [ -L "$hosts_path" ] || ! /usr/bin/cmp -s "$hosts_path" "$backup_path"; then
-        echo "Hosts 文件在清理期间发生变化或无法读取，已保留原文件，请重试" >&2
+        echo "Hosts file changed or became unreadable during cleanup; original file preserved, please retry" >&2
         exit 1
     fi
     /bin/mv -f "$staged_path" "$hosts_path"
@@ -905,10 +905,10 @@ enum CleanupOption: String, CaseIterable, Identifiable {
     verify_status=0
     /usr/bin/grep -i -e 'adobe' -e 'hstatic.io' "$hosts_path" >/dev/null || verify_status=$?
     if [ "$verify_status" -ne 1 ]; then
-        echo "Hosts 清理后的内容核验失败，请检查恢复文件" >&2
+        echo "Hosts content verification failed after cleanup; please check backup file" >&2
         exit 1
     fi
-    printf "Hosts 清理完成，原文件备份：%s\n" "$backup_path"
+    printf "Hosts cleanup completed, original file backed up to: %s\n" "$backup_path"
     """#
 
     private static let unsafeProcessNames = [
@@ -1244,19 +1244,19 @@ enum CleanupOption: String, CaseIterable, Identifiable {
 
     private static func systemPathTargets(for option: CleanupOption) -> [CleanupTarget] {
         systemPathTemplates.map {
-            createPathTarget(option, template: $0, title: "系统级路径")
+            createPathTarget(option, template: $0, title: "System Path")
         }
     }
 
     private static func userPathTargets(for option: CleanupOption) -> [CleanupTarget] {
         userPathTemplates.map {
-            createPathTarget(option, template: $0, title: "用户级路径", userScoped: true)
+            createPathTarget(option, template: $0, title: "User Path", userScoped: true)
         }
     }
 
     private static func c4dPathTargets(for option: CleanupOption) -> [CleanupTarget] {
         c4dPathTemplates.map {
-            createPathTarget(option, template: $0, title: "C4D / Red Giant 路径")
+            createPathTarget(option, template: $0, title: "C4D / Red Giant Path")
         }
     }
 

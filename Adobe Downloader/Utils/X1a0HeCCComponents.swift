@@ -19,7 +19,7 @@ enum X1a0HeCCComponents {
     static func requireComplete(at base: URL = root) throws {
         let issues = inspect(at: base).flatMap(\.issues)
         guard issues.isEmpty else {
-            throw HDPIMMaterialError.unavailable("X1a0He CC 组件不完整：" + issues.joined(separator: "；"))
+            throw HDPIMMaterialError.unavailable("Incomplete X1a0He CC components: " + issues.joined(separator: "; "))
         }
     }
 
@@ -46,16 +46,16 @@ enum X1a0HeCCComponents {
                     let relative = String(path.drop(while: { $0 == "/" }))
                     let components = relative.split(separator: "/", omittingEmptySubsequences: false)
                     if relative.isEmpty || relative.contains("\0") || components.contains("..") || components.contains(".") {
-                        issues.append("\(name) 校验清单路径无效")
+                        issues.append("\(name) has an invalid validation manifest path")
                     } else {
                         required.append(relative)
                     }
                 }
             } else {
-                issues.append("\(name) 缺少有效的文件清单")
+                issues.append("\(name) is missing a valid file manifest")
             }
         } else {
-            issues.append("\(name) 包身份或版本信息无效")
+            issues.append("\(name) has invalid package identity or version information")
         }
         let resolvedRoot = directory.resolvingSymlinksInPath().path
         for relative in Set(required).sorted() {
@@ -64,7 +64,7 @@ enum X1a0HeCCComponents {
                   let attributes = try? manager.attributesOfItem(atPath: file.resolvingSymlinksInPath().path),
                   attributes[.type] as? FileAttributeType == .typeRegular,
                   ((attributes[.size] as? NSNumber)?.int64Value ?? 0) > 0 else {
-                issues.append("\(name) 缺少或损坏：\(relative)")
+                issues.append("\(name) missing or corrupted: \(relative)")
                 continue
             }
         }
@@ -76,7 +76,7 @@ enum X1a0HeCCComponents {
            manager.isExecutableFile(atPath: directory.appendingPathComponent("\(app).app/Contents/MacOS/\(app)").path) {
             // 包版本取 PIMX；AdobeIPCBroker 的 CFBundleVersion 是独立程序版本。
         } else {
-            issues.append("\(name) 的 \(app).app 不可用")
+            issues.append("\(app).app for \(name) is unavailable")
         }
         return Component(name: name, version: version, present: present, issues: issues)
     }
@@ -89,7 +89,7 @@ actor X1a0HeCCInstaller {
 
     func reserveForProductInstallation() throws -> UUID {
         guard !installing, productLease == nil else {
-            throw HDPIMMaterialError.unavailable("X1a0He CC 或产品安装正在进行，请等待当前操作完成")
+            throw HDPIMMaterialError.unavailable("X1a0He CC or product installation is in progress; please wait for the current operation to complete")
         }
         let lease = UUID()
         productLease = lease
@@ -108,7 +108,7 @@ actor X1a0HeCCInstaller {
         cancellationCheck: @escaping () -> Bool
     ) async throws {
         guard !installing, productLease == requestedLease else {
-            throw HDPIMMaterialError.unavailable("X1a0He CC 或产品安装正在进行，请等待当前操作完成")
+            throw HDPIMMaterialError.unavailable("X1a0He CC or product installation is in progress; please wait for the current operation to complete")
         }
         if !force && X1a0HeCCComponents.inspect().allSatisfy(\.isComplete) { return }
         installing = true
@@ -138,18 +138,18 @@ actor X1a0HeCCInstaller {
         var expectedVersions: [String: String] = [:]
         do {
             try check()
-            progress(0, "正在修复 X1a0He CC 组件...")
+            progress(0, "Repairing X1a0He CC components...")
             let platform = AppStatics.isAppleSilicon ? "macarm64" : "osx10"
             let catalogURL = try officialURL("https://cdn-ffc.oobesaas.adobe.com/core/v1/applications?name=CreativeCloud&platform=\(platform)")
             let catalog = try XMLDocument(data: await data(catalogURL, session: session, cancellation: cancellation))
             let cdn = try text(catalog, "//cdn/secure")
             guard let packageSet = try catalog.nodes(forXPath: "//packageSet[name='ADC']").first else {
-                throw HDPIMMaterialError.invalid("官方目录缺少 ADC 包集")
+                throw HDPIMMaterialError.invalid("Official catalog is missing the ADC packageSet")
             }
             for (index, name) in X1a0HeCCComponents.names.enumerated() {
                 try check()
                 guard let package = try packageSet.nodes(forXPath: "packages/package[name='\(name)']").first else {
-                    throw HDPIMMaterialError.invalid("官方目录缺少 \(name)")
+                    throw HDPIMMaterialError.invalid("Official catalog is missing \(name)")
                 }
                 let version = try text(package, "version")
                 let manifestURL = try officialURL(try text(package, "manifestUrl"), relativeTo: cdn)
@@ -157,7 +157,7 @@ actor X1a0HeCCInstaller {
                 let assets = try manifest.nodes(forXPath: "//asset")
                 guard assets.count == 1, let asset = assets.first,
                       let size = Int64(try text(asset, "asset_size")), size > 0 else {
-                    throw HDPIMMaterialError.invalid("\(name) 下载清单无效")
+                    throw HDPIMMaterialError.invalid("Invalid download manifest for \(name)")
                 }
                 let assetURL = try officialURL(try text(asset, "asset_path"), relativeTo: manifestURL.absoluteString)
                 let validationPath = try (try? text(asset, "validation_urls/type2"))
@@ -166,14 +166,14 @@ actor X1a0HeCCInstaller {
                 let validationURL = try officialURL(validationPath, relativeTo: manifestURL.absoluteString)
                 let validationData = try await data(validationURL, session: session, cancellation: cancellation)
                 guard let validation = ValidationInfo.parse(from: String(decoding: validationData, as: UTF8.self)) else {
-                    throw HDPIMMaterialError.invalid("\(name) 官方摘要无效")
+                    throw HDPIMMaterialError.invalid("Invalid official digest for \(name)")
                 }
                 let preceding = Int64(validation.segmentCount - 1).multipliedReportingOverflow(by: validation.segmentSize)
                 let total = preceding.partialValue.addingReportingOverflow(validation.lastSegmentSize)
                 guard !preceding.overflow, !total.overflow, total.partialValue == size else {
-                    throw HDPIMMaterialError.invalid("\(name) 官方摘要覆盖长度不一致")
+                    throw HDPIMMaterialError.invalid("Official digest coverage length mismatch for \(name)")
                 }
-                progress(Double(index) * 0.4 + 0.05, "正在下载 \(name) \(version)...")
+                progress(Double(index) * 0.4 + 0.05, "Downloading \(name) \(version)...")
                 let (download, response) = try await PDMRequestScheduler.shared.withPermit(cancellation: cancellation) {
                     try await session.download(for: self.request(assetURL))
                 }
@@ -183,7 +183,7 @@ actor X1a0HeCCInstaller {
                 try check()
                 let validator = PDMValidationManager(communicator: PDMHttpCommunicator())
                 guard try validator.validateFile(at: archive, validationInfo: validation, totalSize: size) else {
-                    throw HDPIMMaterialError.invalid("\(name) 下载内容校验失败")
+                    throw HDPIMMaterialError.invalid("Downloaded content verification failed for \(name)")
                 }
                 let directory = temporary.appendingPathComponent(name, isDirectory: true)
                 _ = try await HDPIMExtractionCoordinator().extract(
@@ -193,7 +193,7 @@ actor X1a0HeCCInstaller {
                 )
                 let status = X1a0HeCCComponents.inspect(name: name, directory: directory)
                 guard status.isComplete, status.version == version else {
-                    throw HDPIMMaterialError.invalid("\(name) 解压后身份或完整性不符：" + status.issues.joined(separator: "；"))
+                    throw HDPIMMaterialError.invalid("Extracted \(name) failed identity or integrity check: " + status.issues.joined(separator: "; "))
                 }
                 expectedVersions[name] = version
             }
@@ -202,9 +202,9 @@ actor X1a0HeCCInstaller {
             if Task.isCancelled || cancellationCheck() || cancellation.isCancelled { throw CancellationError() }
             throw error
         }
-        progress(0.85, "正在安装 X1a0He CC 组件...")
+        progress(0.85, "Installing X1a0He CC components...")
         try await publish(temporary, versions: expectedVersions, check: check, log: log)
-        progress(1, "X1a0He CC 组件已就绪")
+        progress(1, "X1a0He CC components are ready")
     }
 
     func publish(_ source: URL, at root: URL = X1a0HeCCComponents.root,
@@ -234,7 +234,7 @@ actor X1a0HeCCInstaller {
             rollback.append("if [ \"$installed_\(name)\" = 1 ]; then /bin/mv \(target) \(failed) || rollback_status=1; fi")
             rollback.append("if [ \"$saved_\(name)\" = 1 ]; then /bin/mv \(original) \(target) || rollback_status=1; fi")
         }
-        rollback += ["if [ \"$rollback_status\" != 0 ]; then echo \(quote("组件恢复未完成，请保留恢复目录：" + recovery.path)) >&2; fi",
+        rollback += ["if [ \"$rollback_status\" != 0 ]; then echo \(quote("Component recovery incomplete, please keep recovery directory: " + recovery.path)) >&2; fi",
                      "exit \"$status\""]
         var commit = ["set -eu", "/bin/mkdir -m 700 \(quote(recovery.path))"]
         for name in X1a0HeCCComponents.names { commit += ["saved_\(name)=0", "installed_\(name)=0"] }
@@ -251,7 +251,7 @@ actor X1a0HeCCInstaller {
             try check()
             let installed = X1a0HeCCComponents.inspect(at: root)
             guard installed.allSatisfy({ $0.isComplete && versions[$0.name] == $0.version }) else {
-                throw HDPIMMaterialError.invalid("X1a0He CC 安装后复核失败")
+                throw HDPIMMaterialError.invalid("X1a0He CC post-install verification failed")
             }
             // 此检查通过即提交成功；其后的取消不再改写组件安装结果。
             try check()
@@ -264,10 +264,10 @@ actor X1a0HeCCInstaller {
                 restore.append("if [ -e \(original) ] || [ -L \(original) ]; then /bin/mv \(original) \(target); fi")
             }
             do { _ = try await execute(restore.joined(separator: "\n")) }
-            catch { throw HDPIMMaterialError.unavailable("组件恢复未完成：\(error.localizedDescription)；恢复目录：\(recovery.path)") }
+            catch { throw HDPIMMaterialError.unavailable("Component recovery incomplete: \(error.localizedDescription); recovery directory: \(recovery.path)") }
             throw error
         }
-        log?("[X1a0He CC] 组件校验及安装完成；原组件保留于 \(recovery.path)")
+        log?("[X1a0He CC] Component verification and installation completed; previous components preserved at \(recovery.path)")
     }
 
     private func data(_ url: URL, session: URLSession, cancellation: PDMTransferCancellation) async throws -> Data {
@@ -295,14 +295,14 @@ actor X1a0HeCCInstaller {
               url.scheme == "https", let host = url.host?.lowercased(),
               host.hasSuffix(".adobe.com") || host.hasSuffix(".adobe.io"),
               url.user == nil, url.password == nil, url.port == nil || url.port == 443 else {
-            throw HDPIMMaterialError.invalid("组件下载地址不是 Adobe HTTPS 来源")
+            throw HDPIMMaterialError.invalid("Component download URL is not an Adobe HTTPS source")
         }
         return url
     }
 
     private func text(_ node: XMLNode, _ path: String) throws -> String {
         guard let value = try node.nodes(forXPath: path).first?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !value.isEmpty else { throw HDPIMMaterialError.invalid("组件清单缺少 \(path)") }
+              !value.isEmpty else { throw HDPIMMaterialError.invalid("Component manifest is missing \(path)") }
         return value
     }
 

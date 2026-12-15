@@ -35,14 +35,14 @@ final class DiagnosticCommandController {
         lock.lock()
         guard identifier == nil, !disconnected else {
             lock.unlock()
-            reply(.failure("诊断连接不可用或已有命令正在执行"))
+            reply(.failure("Diagnostic connection is unavailable or a command is already running"))
             return
         }
         identifier = id
         lock.unlock()
         guard timeout.isFinite, (1...120).contains(timeout),
               !command.utf8.contains(0), command.utf8.count <= 16_384 else {
-            reply(.failure("诊断命令或超时时间无效"))
+            reply(.failure("Invalid diagnostic command or timeout"))
             return
         }
         DispatchQueue.global(qos: .utility).async {

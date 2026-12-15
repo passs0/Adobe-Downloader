@@ -17,13 +17,13 @@ struct HDPIMUserExecutionContext {
         let status = getpwnam_r(name, &account, &buffer, size, &result)
         guard status == 0, result != nil, account.pw_uid != 0,
               let homePointer = account.pw_dir, let namePointer = account.pw_name else {
-            throw HDPIMMaterialError.unavailable("无法确认安装用户，拒绝以 root 身份执行用户程序")
+            throw HDPIMMaterialError.unavailable("Cannot confirm install user; refusing to run user program as root")
         }
         let home = String(cString: homePointer)
         guard userHome.hasPrefix("/"),
               URL(fileURLWithPath: home).standardizedFileURL.resolvingSymlinksInPath() == requested,
               geteuid() == 0 || geteuid() == account.pw_uid else {
-            throw HDPIMMaterialError.unavailable("安装用户与账户目录不匹配")
+            throw HDPIMMaterialError.unavailable("Install user does not match account directory")
         }
         return Self(name: String(cString: namePointer), uid: account.pw_uid, home: home)
     }
@@ -121,14 +121,14 @@ struct HDPIMUserDirectoryOwnership {
                 var info = stat()
                 guard fstat(fd, &info) == 0 else { throw posixError(path) }
                 guard info.st_uid == 0 || info.st_uid == user.uid else {
-                    throw HDPIMMaterialError.invalid("用户目录属于其他账户，拒绝更改：\(path)")
+                    throw HDPIMMaterialError.invalid("User directory belongs to another account; refusing to modify: \(path)")
                 }
                 if info.st_uid == 0 {
                     guard fchown(fd, user.uid, gid_t.max) == 0 else { throw posixError(path) }
                 }
                 guard fstat(fd, &info) == 0 else { throw posixError(path) }
                 guard info.st_uid == user.uid, info.st_mode & 0o700 == 0o700 else {
-                    throw HDPIMMaterialError.invalid("用户目录未具备读写和访问权限：\(path)")
+                    throw HDPIMMaterialError.invalid("User directory lacks read, write, and access permissions: \(path)")
                 }
             }
         }
@@ -147,25 +147,25 @@ struct HDPIMUserDirectoryOwnership {
         if geteuid() == user.uid {
             result = try await HDPIMProcessRunner.run(executable: "/bin/sh", arguments: arguments)
         } else {
-            guard geteuid() == 0 else { throw HDPIMMaterialError.invalid("无法检查安装用户的目录权限") }
+            guard geteuid() == 0 else { throw HDPIMMaterialError.invalid("Unable to check directory permissions for install user") }
             result = try await HDPIMProcessRunner.run(executable: "/usr/bin/sudo",
                 arguments: ["-n", "-H", "-u", user.name, "--", "/bin/sh"] + arguments)
         }
         guard result.exitCode == 0 else {
-            throw HDPIMMaterialError.invalid("安装用户无法读写配置目录：\(result.output)")
+            throw HDPIMMaterialError.invalid("Install user cannot read/write configuration directory: \(result.output)")
         }
     }
 
     @discardableResult
     private func withDirectory(_ path: String, body: (Int32) throws -> Void) throws -> Bool {
         let home = URL(fileURLWithPath: user.home).standardizedFileURL.path
-        guard path.hasPrefix(home + "/") else { throw HDPIMMaterialError.invalid("用户目录越界：\(path)") }
+        guard path.hasPrefix(home + "/") else { throw HDPIMMaterialError.invalid("User directory out of bounds: \(path)") }
         var fd = open(home, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard fd >= 0 else { throw posixError(home) }
         defer { close(fd) }
         var homeInfo = stat()
         guard fstat(fd, &homeInfo) == 0, homeInfo.st_uid == user.uid else {
-            throw HDPIMMaterialError.invalid("用户主目录身份不匹配：\(home)")
+            throw HDPIMMaterialError.invalid("User home directory identity mismatch: \(home)")
         }
         for component in path.dropFirst(home.count + 1).split(separator: "/") {
             let next = openat(fd, String(component), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)

@@ -6,7 +6,7 @@ enum HDPIMMaterialIntegrity {
     static func verifiedXML(_ url: URL, sha1: String?, sha256: String?) throws -> Data {
         let data: Data
         do { data = try Data(contentsOf: url) }
-        catch { throw HDPIMMaterialError.invalid("安装材料不可读，请先修复材料：\(url.path)：\(error.localizedDescription)") }
+        catch { throw HDPIMMaterialError.invalid("Install material is unreadable; please repair the material first: \(url.path): \(error.localizedDescription)") }
         let expected: String
         let actual: String
         if let hash = sha256, !hash.isEmpty {
@@ -16,10 +16,10 @@ enum HDPIMMaterialIntegrity {
             expected = hash
             actual = Insecure.SHA1.hash(data: data).map { String(format: "%02x", $0) }.joined()
         } else {
-            throw HDPIMMaterialError.invalid("安装材料缺少摘要，请先修复材料：\(url.path)")
+            throw HDPIMMaterialError.invalid("Install material is missing digest; please repair the material first: \(url.path)")
         }
         guard actual == expected.lowercased() else {
-            throw HDPIMMaterialError.invalid("安装材料摘要不匹配，请先修复材料：\(url.path)")
+            throw HDPIMMaterialError.invalid("Install material digest mismatch; please repair the material first: \(url.path)")
         }
         return try PIMXParser.decodeXMLData(data, sourceURL: url)
     }
@@ -49,7 +49,7 @@ enum HDPIMMaterialIntegrity {
         ] {
             guard let path, !path.isEmpty else {
                 guard (sha1 ?? "").isEmpty && (sha256 ?? "").isEmpty else {
-                    throw HDPIMMaterialError.invalid("材料路径与摘要不成组：\(package.packageName)")
+                    throw HDPIMMaterialError.invalid("Material paths and digests are not paired: \(package.packageName)")
                 }
                 continue
             }
@@ -72,7 +72,7 @@ enum HDPIMMaterialIntegrity {
                               context: HDPIMPropertyTable) throws {
         guard let uninstall = snapshot.uninstallPIMXPath, !uninstall.isEmpty,
               let repair = snapshot.repairPIMXPath, !repair.isEmpty else {
-            throw HDPIMMaterialError.invalid("旧包材料不完整，请先修复材料：\(snapshot.packageName)")
+            throw HDPIMMaterialError.invalid("Previous package material is incomplete; please repair the material first: \(snapshot.packageName)")
         }
         let table = recoveryContext(from: context)
         table.setProductInstallDir(snapshot.installDir)
@@ -102,7 +102,7 @@ enum HDPIMMaterialIntegrity {
     /// 用包自身的已校验清单判断能否复用，避免只凭安装目录存在就跳过损坏的包。
     static func validateInstalledPayload(_ snapshot: HDPIMInstalledPackageSnapshot) throws {
         guard let path = snapshot.uninstallPIMXPath, !path.isEmpty else {
-            throw HDPIMMaterialError.invalid("旧包缺少载荷清单：\(snapshot.packageName)")
+            throw HDPIMMaterialError.invalid("Previous package is missing payload manifest: \(snapshot.packageName)")
         }
         let table = HDPIMPropertyTable()
         table.setupSystemDirectories()
@@ -140,11 +140,11 @@ enum HDPIMMaterialIntegrity {
             }) else { continue }
             var info = stat()
             guard lstat(path, &info) == 0 else {
-                throw HDPIMMaterialError.invalid("已安装应用载荷缺失或不可读，需要全量修复：\(path)")
+                throw HDPIMMaterialError.invalid("Installed app payload is missing or unreadable; full repair required: \(path)")
             }
             let type = info.st_mode & S_IFMT
             guard isDirectory ? type == S_IFDIR : (type == S_IFREG || type == S_IFLNK) else {
-                throw HDPIMMaterialError.invalid("已安装应用载荷类型不匹配，需要全量修复：\(path)")
+                throw HDPIMMaterialError.invalid("Installed app payload type mismatch; full repair required: \(path)")
             }
         }
     }

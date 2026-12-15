@@ -221,7 +221,7 @@ final class HDPIMUninstaller {
                         modules: product.modules.sorted(), packages: product.packages)
                 }.sorted { $0.sapCode == $1.sapCode ? AppStatics.compareVersions($0.version, $1.version) > 0 : $0.sapCode < $1.sapCode }
         } catch {
-            print("[HDPIM] 读取卸载状态失败：\(error.localizedDescription)")
+            print("[HDPIM] Failed to read uninstall state: \(error.localizedDescription)")
             return []
         }
     }
@@ -270,22 +270,22 @@ final class HDPIMUninstaller {
         do {
             try HDPIMOperationContext.checkCancellation()
             let preparationStart = ProcessInfo.processInfo.systemUptime
-            progressHandler?(0.02, "正在读取卸载状态")
+            progressHandler?(0.02, "Reading uninstall state")
             let state = try database.loadUninstallState()
             let stateElapsed = ProcessInfo.processInfo.systemUptime - preparationStart
-            progressHandler?(0.022, String(format: "卸载状态读取完成（%.2f 秒），正在校验产品依赖", stateElapsed))
+            progressHandler?(0.022, String(format: "Uninstall state read (%.2f s); checking product dependencies", stateElapsed))
             let root = try state.resolve(sapCode: sapCode, version: version, processorFamily: processorFamily)
             let products: [HDPIMUninstallProductState]
             if case .product = target {
                 products = try productPlan(root: root, state: state, warnings: &warnings)
             } else { products = [root] }
             let dependencyElapsed = ProcessInfo.processInfo.systemUptime - preparationStart - stateElapsed
-            progressHandler?(0.025, String(format: "产品依赖校验完成（%.2f 秒），正在准备卸载材料", dependencyElapsed))
+            progressHandler?(0.025, String(format: "Product dependency check complete (%.2f s); preparing uninstall materials", dependencyElapsed))
             for (productIndex, product) in products.enumerated() {
                 try HDPIMOperationContext.checkCancellation()
                 let productTarget: HDPIMUninstallTarget = product.identity == root.identity ? target : .product
                 let productProgress = 0.025 + 0.025 * Double(productIndex) / Double(max(products.count, 1))
-                progressHandler?(productProgress, "正在检查冲突进程：\(product.identity.sapCode)")
+                progressHandler?(productProgress, "Checking conflicting processes: \(product.identity.sapCode)")
                 try validateConflicts(product)
                 let selected = try selectedPackages(product, target: productTarget)
                 var prepared: [HDPIMPreparedUninstallPackage] = []
@@ -295,14 +295,14 @@ final class HDPIMUninstaller {
                     let packageStart = ProcessInfo.processInfo.systemUptime
                     let fraction = Double(packageIndex) / Double(max(selected.count, 1))
                     let packageProgress = productProgress + 0.025 * fraction / Double(max(products.count, 1))
-                    progressHandler?(packageProgress, "正在校验卸载材料：\(package.packageName)（\(packageIndex + 1)/\(selected.count)）")
+                    progressHandler?(packageProgress, "Verifying uninstall material: \(package.packageName) (\(packageIndex + 1)/\(selected.count))")
                     prepared.append(try preparePackage(package, product: product, preservingUserPreferences: preservingUserPreferences))
                     let elapsed = ProcessInfo.processInfo.systemUptime - packageStart
-                    progressHandler?(packageProgress, String(format: "已校验 %@（%.2f 秒）", package.packageName, elapsed))
+                    progressHandler?(packageProgress, String(format: "Verified %@ (%.2f s)", package.packageName, elapsed))
                 }
                 plans.append(.init(product: product, target: productTarget, packages: prepared))
             }
-            progressHandler?(0.05, "正在准备卸载登记")
+            progressHandler?(0.05, "Preparing uninstall registration")
             let removedIdentities = Set(plans.compactMap { plan -> HDPIMUninstallIdentity? in
                 if case .product = plan.target { return plan.product.identity }
                 return nil
@@ -320,7 +320,7 @@ final class HDPIMUninstaller {
             let packages = plans.flatMap(\.packages)
             let reporter = HDPIMUninstallProgressReporter(packages: packages.map(\.package), progressHandler: progressHandler)
             reporter.reportPackageSelection(packageCount: packages.count)
-            progressHandler?(0.056, "正在检查卸载路径")
+            progressHandler?(0.056, "Checking uninstall paths")
             let changes = try packages.flatMap { try HDPIMFileChange.from($0.descriptors) }
             let removalPolicy = HDPIMRemovalPolicy.PreflightChecker()
             for package in packages {
@@ -332,7 +332,7 @@ final class HDPIMUninstaller {
                 }
             }
             let preparationElapsed = ProcessInfo.processInfo.systemUptime - preparationStart
-            progressHandler?(0.06, String(format: "卸载预检完成（%.2f 秒），正在保存卸载恢复记录", preparationElapsed))
+            progressHandler?(0.06, String(format: "Uninstall preflight complete (%.2f s); saving uninstall recovery records", preparationElapsed))
             try await backup.capture(changes)
             for (index, package) in packages.enumerated() {
                 try HDPIMOperationContext.checkCancellation()
@@ -352,7 +352,7 @@ final class HDPIMUninstaller {
                 }
                 reporter.completePackage(package.package)
             }
-            reporter.reportCompletion("正在提交卸载记录")
+            reporter.reportCompletion("Committing uninstall records")
             for plan in plans {
                 try HDPIMOperationContext.checkCancellation()
                 let modules: Set<String>
@@ -375,16 +375,16 @@ final class HDPIMUninstaller {
             await HDPIMOperationContext.$isRecovering.withValue(true) {
                 if wroteFiles {
                     do { try await backup.restoreAll() }
-                    catch { recoveryErrors.append("文件恢复失败：\(error.localizedDescription)") }
+                    catch { recoveryErrors.append("File recovery failed: \(error.localizedDescription)") }
                 }
                 if transactionOpen {
                     do { try database.rollbackUninstallTransaction(); transactionOpen = false }
-                    catch { recoveryErrors.append("数据库恢复失败：\(error.localizedDescription)") }
+                    catch { recoveryErrors.append("Database recovery failed: \(error.localizedDescription)") }
                 }
                 if recoveryErrors.isEmpty {
                     for package in attemptedHooks {
                         guard !package.repair.isEmpty else {
-                            recoveryErrors.append("\(package.package.packageName) 已执行外部卸载程序，但没有可用的 repair 命令，不能确认其副作用已恢复")
+                            recoveryErrors.append("\(package.package.packageName) ran an external uninstaller, but has no available repair command; cannot confirm its side effects were restored")
                             continue
                         }
                         recoveryErrors += await HDPIMRollbackHelper.repairPreviousPackages([package.repair])
@@ -393,7 +393,7 @@ final class HDPIMUninstaller {
             }
             let cancelled = original is CancellationError || HDPIMOperationContext.cancellation?.isCancelled == true
             let outcome: HDPIMUninstallResult.Outcome = recoveryErrors.isEmpty ? (cancelled ? .cancelled : .failed) : .partial
-            let message = ([cancelled && recoveryErrors.isEmpty ? "卸载已取消，已恢复本次文件及数据库变更" : original.localizedDescription]
+            let message = ([cancelled && recoveryErrors.isEmpty ? "Uninstall cancelled; file and database changes have been restored" : original.localizedDescription]
                            + recoveryErrors).joined(separator: "\n")
             throw HDPIMUninstallFailure(result: .init(outcome: outcome, warnings: warnings, details: message,
                                                        recoveryDirectory: backup.hasBackups ? backup.recoveryDirectory.path : nil))
@@ -413,16 +413,16 @@ final class HDPIMUninstaller {
                         try removeOwnedPath(path)
                     }
                 }
-            } catch { warnings.append("ADS 引用清理未完成：\(error.localizedDescription)") }
+            } catch { warnings.append("ADS reference cleanup incomplete: \(error.localizedDescription)") }
             let paths = Set(plans.flatMap(\.packages).flatMap { [$0.package.uninstallPIMXPath, $0.package.repairPIMXPath].compactMap { $0 } })
             for path in paths where !path.isEmpty {
                 do { if !(try database.uninstallMaterialIsReferenced(path: path)) { try removeOwnedPath(path) } }
-                catch { warnings.append("保留材料 \(path)：\(error.localizedDescription)") }
+                catch { warnings.append("Retained material \(path): \(error.localizedDescription)") }
             }
             do { try await backup.cleanup() }
-            catch { warnings.append("恢复记录清理未完成：\(backup.recoveryDirectory.path)，\(error.localizedDescription)") }
+            catch { warnings.append("Recovery record cleanup incomplete: \(backup.recoveryDirectory.path), \(error.localizedDescription)") }
         }
-        progressHandler?(1, warnings.isEmpty ? "卸载完成" : "卸载完成，部分收尾需要处理")
+        progressHandler?(1, warnings.isEmpty ? "Uninstall complete" : "Uninstall complete; some cleanup items require attention")
         var seenDiagnostics: Set<String> = []
         return .init(outcome: warnings.isEmpty ? .completed : .warnings, warnings: warnings, details: nil, recoveryDirectory: nil,
                      diagnostics: diagnostics.filter { seenDiagnostics.insert($0).inserted })
@@ -442,7 +442,7 @@ final class HDPIMUninstaller {
         }
         let blocking = referrers(root).subtracting([root.identity])
         guard blocking.isEmpty else {
-            throw UninstallError.dependencyExists("产品仍被引用：" + blocking.map { "\($0.sapCode) \($0.version)" }.sorted().joined(separator: "、"))
+            throw UninstallError.dependencyExists("Product is still referenced: " + blocking.map { "\($0.sapCode) \($0.version)" }.sorted().joined(separator: ", "))
         }
         var candidates = [root.identity: root]
         var order = [root.identity]
@@ -469,7 +469,7 @@ final class HDPIMUninstaller {
                 guard let product = candidates[identity] else { continue }
                 if !referrers(product).subtracting(Set(candidates.keys)).isEmpty {
                     candidates[identity] = nil; changed = true
-                    warnings.append("保留仍被其他产品引用的依赖：\(identity.sapCode) \(identity.version)")
+                    warnings.append("Retained dependency still referenced by other products: \(identity.sapCode) \(identity.version)")
                 }
             }
         }
@@ -576,15 +576,15 @@ final class HDPIMUninstaller {
             if !appID.isEmpty || !leid.isEmpty { try pcd?.removeProduct(appID: appID, leid: leid) }
             if !appID.isEmpty && !leid.isEmpty {
                 guard HDPIMPackageMaterial.isLeafName(appID), HDPIMPackageMaterial.isLeafName(leid) else {
-                    throw HDPIMMaterialError.invalid("产品 PCF 身份无效")
+                    throw HDPIMMaterialError.invalid("Invalid product PCF identity")
                 }
                 let path = "/Library/Application Support/Adobe/PCF/\(appID).\(leid).xml"
                 try removeOwnedPath(path)
                 try removeEmptyDirectory(URL(fileURLWithPath: path).deletingLastPathComponent().path)
             }
-        } catch { warnings.append("保留产品配置，AMT/PCD 收尾未完成：\(error.localizedDescription)") }
+        } catch { warnings.append("Retained product configuration; AMT/PCD finalization incomplete: \(error.localizedDescription)") }
         do { try removeARP(product, retainedARPTargets: retainedARPTargets, warnings: &warnings, diagnostics: &diagnostics) }
-        catch { warnings.append("卸载入口收尾未完成：\(error.localizedDescription)") }
+        catch { warnings.append("Uninstall entry finalization incomplete: \(error.localizedDescription)") }
         do {
             let installDir = meta[HDPIMProductExtraMetaKey.installDir] ?? ""
             if !installDir.isEmpty {
@@ -593,7 +593,7 @@ final class HDPIMUninstaller {
                 let values = try existing.resourceValues(forKeys: [.volumeURLKey])
                 if let volume = values.volume { try removeEmptyDirectory(volume.appendingPathComponent(".adobeTemp").path) }
             }
-        } catch { warnings.append("保留临时目录：\(error.localizedDescription)") }
+        } catch { warnings.append("Retained temporary directory: \(error.localizedDescription)") }
     }
 
     private static func arpTargets(for product: HDPIMUninstallProductState) -> Set<URL> {
@@ -627,14 +627,14 @@ final class HDPIMUninstaller {
             let lines = try String(contentsOf: arguments, encoding: .utf8).split(whereSeparator: \.isNewline).map(String.init)
             guard lines.contains("--sapCode=\(product.identity.sapCode)"), lines.contains("--productVersion=\(product.identity.version)"),
                   lines.contains(where: { $0.hasPrefix("--productPlatform=") && HDPIMProcessorFamily.from(platform: String($0.dropFirst(18))) == product.identity.processorFamily }) else {
-                throw HDPIMMaterialError.invalid("卸载入口身份不匹配，已保留：\(arguments.path)")
+                throw HDPIMMaterialError.invalid("Uninstall entry identity mismatch; retained: \(arguments.path)")
             }
             for directory in directories where FileManager.default.fileExists(atPath: directory) {
                 do {
                     try removeAliases(to: app, in: URL(fileURLWithPath: directory), retainedARPTargets: retainedARPTargets,
                                       warnings: &warnings, diagnostics: &diagnostics)
                 }
-                catch { warnings.append("别名目录读取未完成，已保留未知条目：\(directory)，\(error.localizedDescription)") }
+                catch { warnings.append("Alias directory read incomplete; retained unknown entries: \(directory), \(error.localizedDescription)") }
             }
             try removeOwnedPath(app.path); try removeOwnedPath(arguments.path)
         }
@@ -666,15 +666,15 @@ final class HDPIMUninstaller {
                     if let lastPath, lastPath.hasPrefix("/"),
                        retainedPaths.contains(URL(fileURLWithPath: lastPath).standardizedFileURL.path),
                        URL(fileURLWithPath: lastPath).standardizedFileURL.path != targetPath {
-                        diagnostics.append("其他已登记产品的卸载别名目标无法解析，已保留：\(item.path) → \(lastPath)，\(error.localizedDescription)")
+                        diagnostics.append("Uninstall alias target for another registered product could not be resolved; retained: \(item.path) -> \(lastPath), \(error.localizedDescription)")
                     } else {
-                        warnings.append("卸载别名目标无法解析，已保留：\(item.path)，\(error.localizedDescription)")
+                        warnings.append("Uninstall alias target could not be resolved; retained: \(item.path), \(error.localizedDescription)")
                     }
                     continue
                 }
                 if resolved.standardizedFileURL.path == targetPath { try removeOwnedPath(item.path) }
             } catch {
-                warnings.append("卸载别名文件读取或清理未完成，已保留：\(item.path)，\(error.localizedDescription)")
+                warnings.append("Uninstall alias file read or cleanup incomplete; retained: \(item.path), \(error.localizedDescription)")
             }
         }
     }
@@ -683,7 +683,7 @@ final class HDPIMUninstaller {
         try HDPIMFileChange.validate(path)
         let isProtected = policy?.isProtected(path) ?? HDPIMRemovalPolicy.isProtected(path)
         guard !isProtected else {
-            throw HDPIMMaterialError.invalid("禁止删除共享根目录：\(path)")
+            throw HDPIMMaterialError.invalid("Deleting shared root directory is prohibited: \(path)")
         }
     }
 

@@ -30,7 +30,7 @@ extension DownloadStatus {
         case .waiting:
             return AppLocalized("等待中")
         case .preparing(let info):
-            return AppLocalized("准备中 · \(info.stage.title)")
+            return AppLocalized("Preparing · \(info.stage.title)")
         case .downloading:
             return AppLocalized("下载中")
         case .paused(let info):
@@ -40,7 +40,7 @@ extension DownloadStatus {
         case .failed:
             return AppLocalized("失败")
         case .retrying(let info):
-            return AppLocalized("重试 \(info.attempt)/\(info.maxAttempts)")
+            return AppLocalized("Retry \(info.attempt)/\(info.maxAttempts)")
         }
     }
 
@@ -118,8 +118,8 @@ enum TaskAction {
 
     func confirmMessage(for taskName: String) -> String {
         switch self {
-        case .cancel: return AppLocalized("确定要取消\(taskName)的下载吗？")
-        case .remove: return AppLocalized("确定要删除任务\(taskName)吗？")
+        case .cancel: return AppLocalized("Are you sure you want to cancel the download for \(taskName)?")
+        case .remove: return AppLocalized("Are you sure you want to remove task \(taskName)?")
         default: return ""
         }
     }

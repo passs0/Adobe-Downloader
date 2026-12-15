@@ -24,7 +24,7 @@ var globalCdn: String { CatalogStore.shared.snapshot?.cdn ?? "" }
 var globalNetworkService: NewNetworkService {
     get {
         if _globalNetworkService == nil {
-            fatalError("NewNetworkService 没有被初始化，请确保在应用启动时初始化")
+            fatalError("NewNetworkService has not been initialized; please ensure it is initialized at app launch")
         }
         return _globalNetworkService!
     }
@@ -36,7 +36,7 @@ var globalNetworkService: NewNetworkService {
 var globalNetworkManager: NetworkManager {
     get {
         if _globalNetworkManager == nil {
-            fatalError("NetworkManager 没有被初始化，请确保在应用启动时初始化")
+            fatalError("NetworkManager has not been initialized; please ensure it is initialized at app launch")
         }
         return _globalNetworkManager!
     }
@@ -48,7 +48,7 @@ var globalNetworkManager: NetworkManager {
 var globalNewDownloadUtils: NewDownloadUtils {
     get {
         if _globalNewDownloadUtils == nil {
-            fatalError("NewDownloadUtils 没有被初始化，请确保在应用启动时初始化")
+            fatalError("NewDownloadUtils has not been initialized; please ensure it is initialized at app launch")
         }
         return _globalNewDownloadUtils!
     }
@@ -274,7 +274,7 @@ func catalogInstallerMatch(
             return (platform, language)
         } catch { languageError = error }
     }
-    throw languageError ?? NetworkError.unsupportedPlatform("\(product.id) 没有可用安装器")
+    throw languageError ?? NetworkError.unsupportedPlatform("No available installer for \(product.id)")
 }
 
 func normalizedInstallerURL(_ value: String, cdn: String = globalCdn) -> String {

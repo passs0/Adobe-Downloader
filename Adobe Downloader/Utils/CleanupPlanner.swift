@@ -492,9 +492,9 @@ struct CleanupPlanProgress {
 
     var message: String {
         if completedOptions >= totalOptions {
-            return "清理计划生成完成"
+            return "Cleanup plan generated"
         }
-        return "正在分析 \(currentOptionName) \(completedTargets)/\(totalTargets)"
+        return "Analyzing \(currentOptionName) \(completedTargets)/\(totalTargets)"
     }
 }
 

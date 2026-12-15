@@ -25,7 +25,7 @@ class HDPIMRepairManager {
         platform: String?,
         progressHandler: ((Double, String) -> Void)? = nil
     ) async throws -> [CorruptedFile] {
-        progressHandler?(1.0, "验证完成")
+        progressHandler?(1.0, "Verification complete")
         return []
     }
 
@@ -43,7 +43,7 @@ class HDPIMRepairManager {
         progressHandler: ((Double, String) -> Void)? = nil
     ) async throws {
         guard !corruptedFiles.isEmpty else {
-            progressHandler?(1.0, "无需修复")
+            progressHandler?(1.0, "No repair needed")
             return
         }
 
@@ -52,7 +52,7 @@ class HDPIMRepairManager {
         let totalCount = corruptedFiles.count
 
         for (packageName, files) in packageGroups {
-            progressHandler?(Double(repairedCount) / Double(totalCount), "修复包: \(packageName)")
+            progressHandler?(Double(repairedCount) / Double(totalCount), "Repairing package: \(packageName)")
 
             guard let packagePath = findPackagePath(packageName: packageName, sapCode: sapCode) else {
                 throw RepairError.packageNotFound(packageName)
@@ -61,11 +61,11 @@ class HDPIMRepairManager {
             for file in files {
                 try await repairFile(file: file, packagePath: packagePath)
                 repairedCount += 1
-                progressHandler?(Double(repairedCount) / Double(totalCount), "修复: \(file.path)")
+                progressHandler?(Double(repairedCount) / Double(totalCount), "Repairing: \(file.path)")
             }
         }
 
-        progressHandler?(1.0, "修复完成")
+        progressHandler?(1.0, "Repair complete")
     }
 
     private func computeHash(for fileURL: URL) throws -> String {
@@ -134,13 +134,13 @@ enum RepairError: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .productNotInstalled:
-            return "产品未安装"
+            return "Product is not installed"
         case .packageNotFound(let name):
-            return "找不到包: \(name)"
+            return "Package not found: \(name)"
         case .sourceFileNotFound(let name):
-            return "找不到源文件: \(name)"
+            return "Source file not found: \(name)"
         case .verificationFailed:
-            return "验证失败"
+            return "Verification failed"
         }
     }
 }

@@ -109,7 +109,7 @@ class NewNetworkService {
 
                 if result == "Build is not operational" {
                     throw NetworkError.invalidData(
-                        "该版本已被Adobe撤销 (SapCode: \(sapCode ?? "unknown"), version: \(version ?? "unknown"))"
+                        "This version has been revoked by Adobe (SapCode: \(sapCode ?? "unknown"), version: \(version ?? "unknown"))"
                     )
                 }
 
@@ -158,7 +158,7 @@ class NewNetworkService {
     ) throws {
         guard let data = jsonString.data(using: .utf8),
               let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else {
-            throw NetworkError.invalidData("无法验证按 BuildGuid 获取的应用信息")
+            throw NetworkError.invalidData("Unable to verify application info fetched by BuildGuid")
         }
         let expectedFields: [(String, String?)] = [
             ("BuildGuid", buildGuid), ("SAPCode", sapCode), ("CodexVersion", version), ("Platform", platform)
@@ -167,7 +167,7 @@ class NewNetworkService {
             guard let expected, !expected.isEmpty else { continue }
             guard let actual = object[field] as? String,
                   actual.caseInsensitiveCompare(expected) == .orderedSame else {
-                throw NetworkError.invalidData("按 BuildGuid 获取的应用信息与请求不符：\(field)")
+                throw NetworkError.invalidData("Application info fetched by BuildGuid does not match request: \(field)")
             }
         }
     }
@@ -215,11 +215,11 @@ class NewNetworkService {
         }
 
         guard let jsonString = String(data: data, encoding: .utf8) else {
-            throw NetworkError.invalidData("无法将响应数据转换为json字符串")
+            throw NetworkError.invalidData("Unable to convert response data to JSON string")
         }
 
         if jsonString.isEmpty {
-            throw NetworkError.invalidData("收到空响应，将进行重试")
+            throw NetworkError.invalidData("Received empty response, will retry")
         }
 
         return jsonString

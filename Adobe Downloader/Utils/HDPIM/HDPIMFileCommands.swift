@@ -27,7 +27,7 @@ private func removeItemIfExists(at path: String) async throws {
         do {
             try FileManager.default.removeItem(atPath: path)
         } catch {
-            print("[HDPIM] FileManager.removeItem 失败: \(path), error: \(error.localizedDescription)")
+            print("[HDPIM] FileManager.removeItem failed: \(path), error: \(error.localizedDescription)")
             guard shouldFallbackToShell(error) else {
                 throw error
             }
@@ -107,7 +107,7 @@ private func ensureParentDirectoryExists(for path: String) async throws {
     do {
         try FileManager.default.createDirectory(atPath: parent, withIntermediateDirectories: true)
     } catch {
-        print("[HDPIM] FileManager.createDirectory 失败: \(parent), error: \(error.localizedDescription)")
+        print("[HDPIM] FileManager.createDirectory failed: \(parent), error: \(error.localizedDescription)")
         guard shouldFallbackToShell(error) else {
             throw error
         }
@@ -126,7 +126,7 @@ private func ensureDirectoryExists(at path: String) async throws {
     do {
         try FileManager.default.createDirectory(atPath: path, withIntermediateDirectories: true)
     } catch {
-        print("[HDPIM] FileManager.createDirectory 失败: \(path), error: \(error.localizedDescription)")
+        print("[HDPIM] FileManager.createDirectory failed: \(path), error: \(error.localizedDescription)")
         guard shouldFallbackToShell(error) else {
             throw error
         }
@@ -140,7 +140,7 @@ private func copyItemReplacing(source: String, target: String) async throws {
     do {
         try FileManager.default.copyItem(atPath: source, toPath: target)
     } catch {
-        print("[HDPIM] FileManager.copyItem 失败: \(source) -> \(target), error: \(error.localizedDescription)")
+        print("[HDPIM] FileManager.copyItem failed: \(source) -> \(target), error: \(error.localizedDescription)")
         guard shouldFallbackToShell(error) else {
             throw error
         }
@@ -155,7 +155,7 @@ private func moveItemReplacing(source: String, target: String) async throws {
     do {
         try FileManager.default.moveItem(atPath: source, toPath: target)
     } catch {
-        print("[HDPIM] FileManager.moveItem 失败: \(source) -> \(target), error: \(error.localizedDescription)")
+        print("[HDPIM] FileManager.moveItem failed: \(source) -> \(target), error: \(error.localizedDescription)")
         guard shouldFallbackToShell(error) else {
             throw error
         }
@@ -450,7 +450,7 @@ class CreateSymlinkCommand: HDPIMCommand {
         do {
             try FileManager.default.createSymbolicLink(atPath: target, withDestinationPath: source)
         } catch {
-            print("[HDPIM] FileManager.createSymbolicLink 失败: \(source) -> \(target), error: \(error.localizedDescription)")
+            print("[HDPIM] FileManager.createSymbolicLink failed: \(source) -> \(target), error: \(error.localizedDescription)")
             guard shouldFallbackToShell(error) else {
                 throw error
             }

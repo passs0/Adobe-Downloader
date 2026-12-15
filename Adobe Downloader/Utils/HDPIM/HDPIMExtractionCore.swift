@@ -444,7 +444,7 @@ final class HDPIMDMGExtractor {
         )
         } catch {
             do { try await detach(mountPoint) }
-            catch { throw HDPIMExtractionError.processFailed("DMG 清理失败，挂载目录保留在 \(mountPoint.path)：\(error.localizedDescription)") }
+            catch { throw HDPIMExtractionError.processFailed("DMG cleanup failed, mount point retained at \(mountPoint.path): \(error.localizedDescription)") }
             throw error
         }
     }

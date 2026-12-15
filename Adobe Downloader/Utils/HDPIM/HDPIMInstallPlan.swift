@@ -39,15 +39,15 @@ enum HDPIMInstallPlanner {
                                        mode: .full(installedPackages.first), fullFallbackReason: nil)
         }
         guard let delta = material.delta else {
-            throw HDPIMMaterialError.invalid("\(package.packageName) 缺少已选差分信息")
+            throw HDPIMMaterialError.invalid("\(package.packageName) is missing selected delta info")
         }
         let base = installedPackages.first { $0.packageVersion == delta.basePackageVersion }
         if let base, base.canReuseInstallation, !requiresFileInstallation, !failedDeltaVersions.contains(base.packageVersion) {
             return HDPIMPlannedPackage(package: normalizedPackage, material: material,
                                        mode: .delta(base, delta), fullFallbackReason: nil)
         }
-        let reason = requiresFileInstallation || base?.canReuseInstallation == false ? "当前安装需要完整修复" :
-            (base == nil ? "未找到有效的 BasePackageVersion=\(delta.basePackageVersion)" : "此旧版本存在差分失败记录")
+        let reason = requiresFileInstallation || base?.canReuseInstallation == false ? "Current installation requires full repair" :
+            (base == nil ? "No valid BasePackageVersion=\(delta.basePackageVersion) found" : "Previous version has a delta failure record")
         let full = try material.selectingFull()
         return HDPIMPlannedPackage(package: package.selecting(full), material: full,
                                    mode: .full(installedPackages.first), fullFallbackReason: reason)
@@ -70,7 +70,7 @@ enum HDPIMInstallMaterialPreparer {
     static func diffJSON(for plan: HDPIMPlannedPackage, extracted: HDPIMExtractionResult,
                          allowNetwork: Bool) async throws -> URL {
         guard let delta = plan.material.delta else {
-            throw HDPIMMaterialError.invalid("缺少已选差分材料")
+            throw HDPIMMaterialError.invalid("Missing selected delta material")
         }
         let expectedName = URL(fileURLWithPath: delta.metadataFilePath).lastPathComponent
         let exact = extracted.diffJSONURLs.filter { $0.lastPathComponent == expectedName }
@@ -78,14 +78,14 @@ enum HDPIMInstallMaterialPreparer {
         let generic = extracted.diffJSONURLs.filter { $0.lastPathComponent == "diff.json" }
         if exact.isEmpty, generic.count == 1, let url = generic.first { return url }
         guard exact.isEmpty, generic.isEmpty else {
-            throw HDPIMMaterialError.invalid("差分元数据不唯一：\(plan.package.packageName)")
+            throw HDPIMMaterialError.invalid("Delta metadata is not unique: \(plan.package.packageName)")
         }
         let sibling = plan.package.sapDir.appendingPathComponent(expectedName)
         if HDPIMPackageMaterial.isLeafName(expectedName), FileManager.default.fileExists(atPath: sibling.path) {
             return sibling
         }
         guard allowNetwork else {
-            throw HDPIMMaterialError.unavailable("离线安装缺少差分元数据：\(expectedName)")
+            throw HDPIMMaterialError.unavailable("Offline install is missing delta metadata: \(expectedName)")
         }
         let url = try plan.material.resolvedDownloadURL(for: delta.metadataFilePath)
         let token = PDMTransferCancellation()
@@ -98,7 +98,7 @@ enum HDPIMInstallMaterialPreparer {
         ))
         try HDPIMOperationContext.checkCancellation()
         guard response.isSuccess, !response.data.isEmpty else {
-            throw HDPIMMaterialError.unavailable("差分元数据请求失败：HTTP \(response.statusCode)")
+            throw HDPIMMaterialError.unavailable("Delta metadata request failed: HTTP \(response.statusCode)")
         }
         _ = try JSONSerialization.jsonObject(with: response.data)
         let destination = extracted.extractRoot.appendingPathComponent("downloaded-diff.json")
@@ -119,22 +119,22 @@ enum HDPIMInstallMaterialPreparer {
         let identity = DownloadArtifactStore.Identity(name: payload.fileName, version: package.parsed.packageVersion,
                                                       hashKey: payload.hashKey)
         if FileManager.default.fileExists(atPath: package.zipPath.path) {
-            progress(0, "正在校验全量材料：\(package.packageName)")
+            progress(0, "Verifying full material: \(package.packageName)")
             _ = try DownloadArtifactStore.verify(fileURL: package.zipPath, identity: identity,
                                                  expectedSize: payload.downloadSize,
                                                  cancellationCheck: { HDPIMOperationContext.cancellation?.isCancelled == true })
-            progress(1, "全量材料已就绪：\(package.packageName)")
+            progress(1, "Full material ready: \(package.packageName)")
             return
         }
         guard allowNetwork else {
-            throw HDPIMMaterialError.unavailable("离线安装缺少 \(payload.fileName)，请先补齐全量材料")
+            throw HDPIMMaterialError.unavailable("Offline install is missing \(payload.fileName); please complete the full material first")
         }
         let url = try plan.material.resolvedDownloadURL(for: payload.path)
         let validationURLs = try payload.validationURLs.map { try plan.material.resolvedDownloadURL(for: $0).absoluteString }
         guard !validationURLs.isEmpty || !payload.hashKey.isEmpty else {
-            throw HDPIMMaterialError.unavailable("\(payload.fileName) 缺少完整性校验来源")
+            throw HDPIMMaterialError.unavailable("\(payload.fileName) is missing an integrity verification source")
         }
-        progress(0, "正在连接全量材料下载：\(package.packageName)")
+        progress(0, "Connecting to download full material: \(package.packageName)")
         let task = Task {
             await PDMDownloadEngine.shared.downloadFile(
                 packageId: "install-full-\(UUID().uuidString)", url: url, destinationURL: package.zipPath,
@@ -144,9 +144,9 @@ enum HDPIMInstallMaterialPreparer {
                     let fraction = total > 0 ? min(max(Double(current) / Double(total), 0), 1) : 0
                     let message: String
                     switch phase {
-                    case .waiting: message = "正在等待全量材料下载：\(package.packageName)"
-                    case .transferring: message = "正在补齐全量材料：\(package.packageName) \(Int(fraction * 100))%"
-                    case .validating: message = "正在校验全量材料：\(package.packageName)"
+                    case .waiting: message = "Waiting to download full material: \(package.packageName)"
+                    case .transferring: message = "Downloading full material: \(package.packageName) \(Int(fraction * 100))%"
+                    case .validating: message = "Verifying full material: \(package.packageName)"
                     }
                     progress(fraction, message)
                 }
@@ -159,11 +159,11 @@ enum HDPIMInstallMaterialPreparer {
         try HDPIMOperationContext.checkCancellation()
         switch result {
         case .completed:
-            progress(1, "正在校验全量材料：\(package.packageName)")
+            progress(1, "Verifying full material: \(package.packageName)")
             _ = try DownloadArtifactStore.verify(fileURL: package.zipPath, identity: identity,
                                                  expectedSize: payload.downloadSize,
                                                  cancellationCheck: { cancellation?.isCancelled == true })
-            progress(1, "全量材料已就绪：\(package.packageName)")
+            progress(1, "Full material ready: \(package.packageName)")
         case .cancelled, .paused:
             throw CancellationError()
         case .error(let error):
@@ -190,7 +190,7 @@ final class HDPIMPreparationProgress {
         fractions[index] = max(fractions[index], min(max(fraction, 0), 1))
         let progress = fractions.reduce(0, +) / Double(max(fractions.count, 1))
         let step = Int(progress * 100)
-        let message = status ?? "正在解压并预检 \(name)... \(step)%"
+        let message = status ?? "Extracting and preflighting \(name)... \(step)%"
         guard step != lastStep || message != lastStatus else { return }
         lastStep = step
         lastStatus = message

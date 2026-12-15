@@ -17,29 +17,29 @@ enum HelperError: LocalizedError, Codable {
     var errorDescription: String? {
         switch self {
         case .connectionFailed:
-            return "无法连接到 Helper 服务"
+            return "Unable to connect to Helper service"
         case .connectionTimeout:
-            return "连接 Helper 服务超时"
+            return "Connection to Helper service timed out"
         case .proxyCreationFailed:
-            return "无法创建 Helper 代理对象"
+            return "Unable to create Helper proxy object"
         case .notInstalled:
-            return "Helper 服务未安装"
+            return "Helper service is not installed"
         case .notAuthorized:
-            return "Helper 服务未授权"
+            return "Helper service is not authorized"
         case .invalidPath(let path):
-            return "无效的路径: \(path)"
+            return "Invalid path: \(path)"
         case .securityValidationFailed:
-            return "安全验证失败"
+            return "Security validation failed"
         case .operationFailed(let reason):
-            return "操作失败: \(reason)"
+            return "Operation failed: \(reason)"
         case .processExecutionFailed(let exitCode, let output):
-            return "进程执行失败 (退出码: \(exitCode)): \(output)"
+            return "Process execution failed (exit code: \(exitCode)): \(output)"
         case .installationFailed(let reason):
-            return "安装失败: \(reason)"
+            return "Installation failed: \(reason)"
         case .unsupportedOperation:
-            return "不支持的操作"
+            return "Unsupported operation"
         case .cancelled:
-            return "操作已取消"
+            return "Operation cancelled"
         }
     }
 }

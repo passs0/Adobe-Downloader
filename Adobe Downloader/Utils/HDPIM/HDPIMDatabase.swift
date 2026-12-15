@@ -335,7 +335,7 @@ final class HDPIMDatabase {
 
     func recordInstall(products: [HDPIMNativeProductContext], packages: [HDPIMNativePackageContext]) throws {
         guard db != nil else {
-            throw HDPIMDatabaseError.queryFailed("数据库未打开")
+            throw HDPIMDatabaseError.queryFailed("Database is not open")
         }
 
         try beginTransaction(name: "HDPIMDatabase-recordInstall")
@@ -363,7 +363,7 @@ final class HDPIMDatabase {
         product: HDPIMNativeProductContext?
     ) throws {
         guard db != nil else {
-            throw HDPIMDatabaseError.queryFailed("数据库未打开")
+            throw HDPIMDatabaseError.queryFailed("Database is not open")
         }
 
         try beginTransaction(name: "HDPIMDatabase-recordInstalledPackage")
@@ -397,7 +397,7 @@ final class HDPIMDatabase {
     }
 
     func validateMaterialRegistration(_ package: HDPIMNativePackageContext) throws {
-        guard let db else { throw HDPIMDatabaseError.queryFailed("数据库未打开") }
+        guard let db else { throw HDPIMDatabaseError.queryFailed("Database is not open") }
         let expected: [String: String] = [
             HDPIMPackageMetaKey.uninstallPIMX.rawValue: package.uninstallPIMXPath ?? "",
             HDPIMPackageMetaKey.uninstallPIMXHash.rawValue: package.uninstallPIMXHash ?? "",
@@ -433,18 +433,18 @@ final class HDPIMDatabase {
             let key = columnText(statement, index: 0)
             guard expected[key] != nil else { continue }
             guard observed[key] == nil else {
-                throw HDPIMDatabaseError.queryFailed("材料登记存在重复字段：\(package.packageName) / \(key)")
+                throw HDPIMDatabaseError.queryFailed("Duplicate field in material registration: \(package.packageName) / \(key)")
             }
             observed[key] = columnText(statement, index: 1)
         }
         guard observed == expected else {
-            throw HDPIMDatabaseError.queryFailed("材料登记与安装计划不一致：\(package.packageName)")
+            throw HDPIMDatabaseError.queryFailed("Material registration does not match install plan: \(package.packageName)")
         }
     }
 
     func recordInstalledProducts(_ products: [HDPIMNativeProductContext]) throws {
         guard db != nil else {
-            throw HDPIMDatabaseError.queryFailed("数据库未打开")
+            throw HDPIMDatabaseError.queryFailed("Database is not open")
         }
 
         try beginTransaction(name: "HDPIMDatabase-recordInstalledProducts")
@@ -2148,13 +2148,13 @@ final class HDPIMDatabase {
     }
 
     private func deleteProductInfo(for sapCode: String, version: String, processorFamily: HDPIMProcessorFamily) throws {
-        print("[HDPIM-DELETE-PRODUCT] 即将删除产品记录: \(sapCode) \(version) \(processorFamily.rawValue)")
+        print("[HDPIM-DELETE-PRODUCT] Deleting product record: \(sapCode) \(version) \(processorFamily.rawValue)")
         try delete(
             table: Schema.productInstallationInfo,
             whereClause: "SAPCode = ? AND ProductVersion = ? AND ProcessorFamily = ?",
             bindings: [sapCode, version, processorFamily.rawValue]
         )
-        print("[HDPIM-DELETE-PRODUCT] 已删除产品记录: \(sapCode)")
+        print("[HDPIM-DELETE-PRODUCT] Deleted product record: \(sapCode)")
     }
 
     private func deleteProductMeta(for sapCode: String, version: String, processorFamily: HDPIMProcessorFamily) throws {
@@ -2193,13 +2193,13 @@ final class HDPIMDatabase {
         packageName: String,
         packageVersion: String
     ) throws {
-        print("[HDPIM-DELETE-PKG] 即将删除包记录: \(sapCode) \(version) \(packageName) \(packageVersion)")
+        print("[HDPIM-DELETE-PKG] Deleting package record: \(sapCode) \(version) \(packageName) \(packageVersion)")
         try delete(
             table: Schema.packageInstallationInfo,
             whereClause: "SAPCode = ? AND ProductVersion = ? AND ProcessorFamily = ? AND PackageName = ? AND PackageVersion = ?",
             bindings: [sapCode, version, processorFamily.rawValue, packageName, packageVersion]
         )
-        print("[HDPIM-DELETE-PKG] 已删除包记录: \(packageName)")
+        print("[HDPIM-DELETE-PKG] Deleted package record: \(packageName)")
     }
 
     private func deletePackageMeta(for sapCode: String, version: String, processorFamily: HDPIMProcessorFamily) throws {
@@ -2512,9 +2512,9 @@ enum HDPIMDatabaseError: Error, LocalizedError {
     var errorDescription: String? {
         switch self {
         case .openFailed(let msg):
-            return "数据库打开失败: \(msg)"
+            return "Failed to open database: \(msg)"
         case .queryFailed(let msg):
-            return "数据库查询失败: \(msg)"
+            return "Database query failed: \(msg)"
         }
     }
 }

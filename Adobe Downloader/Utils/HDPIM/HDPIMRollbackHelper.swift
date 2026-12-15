@@ -25,7 +25,7 @@ class HDPIMRollbackHelper {
                 try await command.rollBack()
             } catch {
                 failures.append("\(command.commandName)：\(error.localizedDescription)")
-                print("Warning: 回滚命令 '\(command.commandName)' 失败: \(error.localizedDescription)")
+                print("Warning: Rollback command '\(command.commandName)' failed: \(error.localizedDescription)")
             }
         }
 
@@ -35,7 +35,7 @@ class HDPIMRollbackHelper {
             } catch {
                 filesRestored = false
                 failures.append(error.localizedDescription)
-                print("Warning: 恢复备份失败: \(error.localizedDescription)")
+                print("Warning: Failed to restore backup: \(error.localizedDescription)")
             }
         }
 
@@ -47,7 +47,7 @@ class HDPIMRollbackHelper {
         for commands in packages {
             for command in commands {
                 do { try await command.execute() }
-                catch { failures.append("旧版本 repair \(command.commandName)：\(error.localizedDescription)") }
+                catch { failures.append("Previous version repair \(command.commandName): \(error.localizedDescription)") }
             }
         }
         return failures

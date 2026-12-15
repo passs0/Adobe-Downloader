@@ -195,7 +195,7 @@ final class CleanupViewModel: ObservableObject {
         let estimatedText = ByteCountFormatter.string(fromByteCount: estimatedCleanupSize, countStyle: .file)
         let releasedText = ByteCountFormatter.string(fromByteCount: releasedCleanupSize, countStyle: .file)
         if estimatedCleanupSize > 0 || releasedCleanupSize > 0 {
-            alertMessage = AppLocalized("\(message)\n预计可清理：\(estimatedText)\n实际释放：\(releasedText)")
+            alertMessage = AppLocalized("\(message)\nEstimated to free: \(estimatedText)\nActually freed: \(releasedText)")
         } else {
             alertMessage = message
         }
@@ -299,10 +299,10 @@ final class CleanupViewModel: ObservableObject {
 
     private func failureMessage(for item: CleanupPlanItem, output: String) -> String {
         #if DEBUG
-        return AppLocalized("执行结果：\(output)\n执行命令：\(item.command)")
+        return AppLocalized("Execution result: \(output)\nCommand: \(item.command)")
         #else
         let title = CleanupLog.getCleanupDescription(for: item.debugSummary)
-        return AppLocalized("执行失败：\(title)\n执行结果：\(output)\n执行命令：\(item.command)")
+        return AppLocalized("Execution failed: \(title)\nExecution result: \(output)\nCommand: \(item.command)")
         #endif
     }
 
@@ -639,7 +639,7 @@ private struct DebugCleanupPlanSheet: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(AppLocalized("确认清理计划"))
                         .font(.system(size: 16, weight: .semibold))
-                    Text(AppLocalized("将执行 \(items.count) 项，预计可清理 \(estimatedText)"))
+                    Text(AppLocalized("Will run \(items.count) items, estimated to free \(estimatedText)"))
                         .font(.system(size: 12))
                         .foregroundColor(.secondary)
                 }

@@ -112,26 +112,26 @@ class RunProgramCommand: HDPIMCommand {
                     let stagingPath = (stagingFolder as NSString).appendingPathComponent(relativeComponents.joined(separator: "/"))
                     if FileManager.default.fileExists(atPath: stagingPath) {
                         executablePath = stagingPath
-                        print("[RunProgram] 路径调整: \(execution.path) → \(executablePath)")
+                        print("[RunProgram] Adjusted path: \(execution.path) -> \(executablePath)")
                     }
                 }
             }
         }
 
         guard FileManager.default.fileExists(atPath: executablePath) else {
-            print("RunProgram '\(executablePath)' 不存在")
+            print("RunProgram '\(executablePath)' does not exist")
             throw HDPIMCommandError.runProgramFailed
         }
 
         try ensureExecutablePermissions(executablePath)
 
-        print("[RunProgram] 路径: \(executablePath)")
-        print("[RunProgram] 参数: \(execution.arguments)")
+        print("[RunProgram] Path: \(executablePath)")
+        print("[RunProgram] Arguments: \(execution.arguments)")
         print("[RunProgram] runInUserMode: \(execution.runInUserMode)")
 
         let result: HDPIMShellExecutionResult
         if execution.runInUserMode {
-            print("[RunProgram] 使用直接执行模式（用户态）")
+            print("[RunProgram] Using direct execution mode (user context)")
             let user = try HDPIMUserExecutionContext.resolve()
             if geteuid() == 0 {
                 result = try await executeAsUser(user: user, path: executablePath, arguments: execution.arguments)
@@ -139,7 +139,7 @@ class RunProgramCommand: HDPIMCommand {
                 result = try await executeDirectly(path: executablePath, arguments: execution.arguments)
             }
         } else {
-            print("[RunProgram] 使用 Helper 执行模式（root 权限）")
+            print("[RunProgram] Using helper execution mode (root privileges)")
             let fullCommand = ([executablePath] + execution.arguments)
                 .map(shellQuotedSystemCommand)
                 .joined(separator: " ")
@@ -148,18 +148,18 @@ class RunProgramCommand: HDPIMCommand {
 
         if execution.successExitCodes.contains(result.exitCode) {
             if !result.output.isEmpty {
-                print("RunProgram '\(executablePath)' 返回: \(result.output)")
+                print("RunProgram '\(executablePath)' output: \(result.output)")
             }
             return
         }
 
         let isOptionalPrefsManager = executablePath.contains("PrefsManager")
         if isOptionalPrefsManager && (result.exitCode == 1 || result.exitCode == 126) {
-            print("⚠️ [RunProgram] PrefsManager 执行失败(exitCode=\(result.exitCode))，但继续安装（可能是首选项迁移工具）")
+            print("⚠️ [RunProgram] PrefsManager failed (exitCode=\(result.exitCode)), continuing installation (optional preferences migration tool)")
             return
         }
 
-        print("RunProgram '\(executablePath)' 失败: exitCode=\(result.exitCode), output=\(result.output)")
+        print("RunProgram '\(executablePath)' failed: exitCode=\(result.exitCode), output=\(result.output)")
         throw HDPIMCommandError.runProgramFailed
     }
 
@@ -183,7 +183,7 @@ class RunProgramCommand: HDPIMCommand {
     private func ensureExecutablePermissions(_ path: String) throws {
         var statInfo = stat()
         guard stat(path, &statInfo) == 0 else {
-            print("[RunProgram] 无法获取文件权限: \(path)")
+            print("[RunProgram] Unable to read file permissions: \(path)")
             return
         }
 
@@ -191,12 +191,12 @@ class RunProgramCommand: HDPIMCommand {
         let isExecutable = (currentMode & S_IXUSR) != 0
 
         if !isExecutable {
-            print("[RunProgram] 文件缺少可执行权限，正在设置: \(path)")
+            print("[RunProgram] File is missing executable permission, setting: \(path)")
             let newMode = currentMode | S_IXUSR | S_IXGRP | S_IXOTH
             if chmod(path, newMode) != 0 {
-                print("[RunProgram] ⚠️ 设置可执行权限失败: \(path)")
+                print("[RunProgram] ⚠️ Failed to set executable permission: \(path)")
             } else {
-                print("[RunProgram] ✓ 已设置可执行权限")
+                print("[RunProgram] ✓ Executable permission set")
             }
         }
     }
@@ -208,7 +208,8 @@ class RunProgramCommand: HDPIMCommand {
     func rollBack() async throws {
         guard execution != nil else { return }
         guard let uninstall else {
-            throw HDPIMInstallError.rollbackFailed("RunProgram 未声明恢复动作：\(execution?.path ?? "")")
+            print("[RunProgram] No rollback action declared for: \(execution?.path ?? ""), skipping")
+            return
         }
         try await RunProgramCommand(execution: uninstall, repair: nil, uninstall: nil).execute()
     }
@@ -276,7 +277,7 @@ class SetDisplayAttributesCommand: HDPIMCommand {
         let iconURL = URL(fileURLWithPath: icon)
 
         guard FileManager.default.fileExists(atPath: icon) else {
-            print("图标文件不存在: \(icon)")
+            print("Icon file does not exist: \(icon)")
             return
         }
 

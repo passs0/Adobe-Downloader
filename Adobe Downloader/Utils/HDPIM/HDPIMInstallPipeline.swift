@@ -111,7 +111,7 @@ class HDPIMInstallPipeline {
         operationLock.lock()
         defer { operationLock.unlock() }
         guard operationCancellation == nil else {
-            throw HDPIMMaterialError.unavailable("安装操作尚未结束")
+            throw HDPIMMaterialError.unavailable("Installation operation is still in progress")
         }
         operationCancellation = cancellation
     }
@@ -222,12 +222,12 @@ class HDPIMInstallPipeline {
             HDPIMPackageProgress(id: index, name: package.packageName, productCode: package.sapCode,
                                  version: package.parsed.packageVersion)
         }, handler: logHandler)
-        metrics.finishStage("解析与计划", inputBytes: packagesToInstall.reduce(0) { $0 + $1.parsed.downloadSize })
+        metrics.finishStage("Parsing & Planning", inputBytes: packagesToInstall.reduce(0) { $0 + $1.parsed.downloadSize })
         let allowNetwork = !["1", "true", "yes"].contains((requestInfo["Offline"] ?? "").lowercased())
         for plan in plans {
             try HDPIMOperationContext.checkCancellation()
             if let reason = plan.fullFallbackReason {
-                log("[HDPIM Pipeline] \(plan.package.packageName) 准备回退全量：\(reason)")
+                log("[HDPIM Pipeline] \(plan.package.packageName) preparing fallback to full package: \(reason)")
                 try await HDPIMInstallMaterialPreparer.prepareFullFallback(plan, allowNetwork: allowNetwork) { fraction, status in
                     progressHandler(0.06 + min(max(fraction, 0), 1) * 0.01, status)
                 }
@@ -237,7 +237,7 @@ class HDPIMInstallPipeline {
 
         progressHandler(0.075, AppLocalized("正在校验安装包完整性..."))
         try validatePackageArchives(plans.filter { $0.mode.requiresExtraction }.map(\.package), cancellationCheck: cancellationCheck)
-        metrics.finishStage("材料补齐与完整性校验")
+        metrics.finishStage("Material Completion & Integrity Check")
 
         let fullPreviousActions: [PreviousPackageActions?] = try plans.map { plan in
             guard case .full = plan.mode else { return nil }
@@ -253,8 +253,18 @@ class HDPIMInstallPipeline {
             plans, propertyTable: propertyTable, requestInfo: requestInfo,
             allowNetwork: allowNetwork, packageProgress: packageProgress, progressHandler: progressHandler
         )
-        metrics.finishStage("并行解压与预检", inputBytes: preparedPackages.reduce(0) { $0 + $1.plan.package.parsed.extractSize })
+        metrics.finishStage("Parallel Extraction & Preflight", inputBytes: preparedPackages.reduce(0) { $0 + $1.plan.package.parsed.extractSize })
         let userDirectoryOwnership = try prepareUserDirectoryOwnership(preparedPackages)
+        HDPIMBackupManager.cleanupOrphanedRollbackArtifacts(
+            in: [
+                URL(fileURLWithPath: "/Applications", isDirectory: true),
+                URL(fileURLWithPath: installDir, isDirectory: true),
+                URL(fileURLWithPath: "/Library/Application Support/Adobe", isDirectory: true),
+                URL(fileURLWithPath: "/Library/Application Support/Adobe/Installers/uninstallXml", isDirectory: true),
+                URL(fileURLWithPath: "/Library/Application Support/Adobe/Installers/repairXml", isDirectory: true)
+            ],
+            logHandler: logHandler
+        )
         let backup = HDPIMBackupManager()
         self.backupManager = backup
 
@@ -298,9 +308,9 @@ class HDPIMInstallPipeline {
             guard index + 1 == total || now - lastBackupUpdate >= 0.15 else { return }
             lastBackupUpdate = now
             let fraction = Double(index + 1) / Double(max(total, 1))
-            progressHandler(0.54 + fraction * 0.01, "正在准备安装恢复记录... \(Int(fraction * 100))%")
+            progressHandler(0.54 + fraction * 0.01, "Preparing install recovery records... \(Int(fraction * 100))%")
         }
-        metrics.finishStage("恢复记录")
+        metrics.finishStage("Recovery Records")
         try HDPIMOperationContext.checkCancellation()
         try HDPIMDatabase.shared.beginInstallTransaction()
         var transactionOpen = true
@@ -308,7 +318,7 @@ class HDPIMInstallPipeline {
 
         do {
             guard try HDPIMDatabase.shared.dataVersion() == databaseVersion else {
-                throw HDPIMMaterialError.unavailable("准备期间安装数据库发生变化，请重新开始安装")
+                throw HDPIMMaterialError.unavailable("Installation database changed during preparation; please restart the installation")
             }
             let verifiedDependencies = try resolveReusedDependencies(
                 productDir: productDir, productInfo: productInfo, propertyTable: propertyTable
@@ -320,7 +330,7 @@ class HDPIMInstallPipeline {
                           && verified.baseVersion == selected.baseVersion
                           && verified.processorFamily == selected.processorFamily
                   }) else {
-                throw HDPIMMaterialError.unavailable("准备期间复用依赖发生变化，请补齐材料后重新安装")
+                throw HDPIMMaterialError.unavailable("Reused dependencies changed during preparation; please complete the materials and reinstall")
             }
             for prepared in preparedPackages {
                 switch prepared.plan.mode {
@@ -364,22 +374,34 @@ class HDPIMInstallPipeline {
                 case .full(_), .delta(_, _):
                     startedSystemWrites = true
                     guard let extractedPackage = prepared.extracted else {
-                        throw HDPIMMaterialError.unavailable("包尚未完成解压预检：\(pkg.packageName)")
+                        throw HDPIMMaterialError.unavailable("Package has not completed extraction preflight: \(pkg.packageName)")
                     }
-                    log("[HDPIM Pipeline] 使用已预检材料：\(pkg.packageName)，类型=\(plan.material.kind.rawValue)")
+                    log("[HDPIM Pipeline] Using preflighted material: \(pkg.packageName), kind=\(plan.material.kind.rawValue)")
                     try prepared.repairResources?.publish()
                     let helper = HDPIMInstallHelper(propertyTable: prepared.context)
                     helper.logHandler = logHandler
 
                     if !previousActions[index].uninstall.isEmpty {
-                        progressHandler(baseProgress, "正在处理 \(pkg.packageName) 的旧安装状态...")
+                        progressHandler(baseProgress, "Cleaning up previous install state for \(pkg.packageName)...")
                         let engine = HDPIMCommandEngine(propertyTable: prepared.context)
-                        _ = try await engine.executeAll(commands: engine.generateCommands(from: previousActions[index].uninstall),
-                                                       commandWillExecute: { command in
+                        let commands = engine.generateCommands(from: previousActions[index].uninstall)
+                        let isFullMode: Bool = {
+                            if case .full = executionMode { return true }
+                            return false
+                        }()
+                        for command in commands {
+                            try HDPIMOperationContext.checkCancellation()
                             if command is RunProgramCommand || command is RegisterApplicationCommand {
                                 previousRepairsNeeded.insert(index)
                             }
-                        })
+                            do {
+                                try await command.execute()
+                            } catch let commandError as HDPIMCommandError
+                                where isFullMode && commandError == .targetConflict
+                                && (command is DeleteFileCommand || command is DeleteDirectoryCommand) {
+                                log("[HDPIM Pipeline] Warning: Skipping conflicting \(command.commandName) during previous-state cleanup for \(pkg.packageName): \(command.commandDetails ?? "")")
+                            }
+                        }
                     }
 
                     switch executionMode {
@@ -414,7 +436,7 @@ class HDPIMInstallPipeline {
                                 let percent = Int(ratio * 100)
                                 let coarseStep = percent / 2
 
-                                let isProcessingCommand = cmdName.contains("正在处理:") ||
+                                let isProcessingCommand = cmdName.contains("\u{6b63}\u{5728}\u{5904}\u{7406}:") ||
                                     cmdName.localizedCaseInsensitiveContains("processing:")
                                 let status: String
                                 if isProcessingCommand {
@@ -443,7 +465,7 @@ class HDPIMInstallPipeline {
 
                     case .delta:
                         guard let preparedDelta = prepared.delta else {
-                            throw HDPIMMaterialError.invalid("差分计划尚未完成预检：\(pkg.packageName)")
+                            throw HDPIMMaterialError.invalid("Delta plan has not completed preflight: \(pkg.packageName)")
                         }
                         let deltaProgressState = CommandProgressState()
                         let deltaHelper = HDPIMDeltaHelper()
@@ -542,7 +564,7 @@ class HDPIMInstallPipeline {
 
                 packageProgress.update(index: index, stage: .awaitingCompletion, fraction: 1)
                 installedCount += 1
-                metrics.finishStage("安装 \(pkg.packageName) [\(plan.material.kind.rawValue)]")
+                metrics.finishStage("Install \(pkg.packageName) [\(plan.material.kind.rawValue)]")
             }
 
             try HDPIMDatabase.shared.recordInstalledProducts(productContexts)
@@ -573,7 +595,7 @@ class HDPIMInstallPipeline {
             try HDPIMOperationContext.checkCancellation()
             try HDPIMDatabase.shared.commitInstallTransaction()
             transactionOpen = false
-            metrics.finishStage("数据库提交与注册")
+            metrics.finishStage("Database Commit & Registration")
 
             progressHandler(0.95, AppLocalized("正在清理临时文件..."))
             do {
@@ -582,7 +604,7 @@ class HDPIMInstallPipeline {
                 log(String(format: AppLocalized("[HDPIM Pipeline] 清理备份目录失败: %@"), error.localizedDescription))
             }
 
-            metrics.finishStage("清理恢复备份")
+            metrics.finishStage("Cleanup Recovery Backup")
 
             progressHandler(1.0, AppLocalized("安装完成"))
 
@@ -605,7 +627,7 @@ class HDPIMInstallPipeline {
                 do { try HDPIMDatabase.shared.rollbackInstallTransaction() }
                 catch {
                     databaseRestored = false
-                    recoveryErrors.append("数据库恢复失败：\(error.localizedDescription)")
+                    recoveryErrors.append("Database recovery failed: \(error.localizedDescription)")
                 }
             }
             if filesRestored && databaseRestored {
@@ -615,11 +637,12 @@ class HDPIMInstallPipeline {
                     )
                 }
             } else if !previousRepairsNeeded.isEmpty {
-                recoveryErrors.append("文件或数据库未完整恢复，未执行旧版本 repair")
+                recoveryErrors.append("Files or database were not fully restored; skipped previous version repair")
             }
             if !recoveryErrors.isEmpty {
-                throw HDPIMInstallError.rollbackFailed("原始错误：\(error.localizedDescription)\n\(recoveryErrors.joined(separator: "\n"))\n恢复记录：\(backup.recoveryDirectory.path)")
+                throw HDPIMInstallError.rollbackFailed("Original error: \(error.localizedDescription)\n\(recoveryErrors.joined(separator: "\n"))\nRecovery record: \(backup.recoveryDirectory.path)")
             }
+            try? await backup.cleanup()
             throw error
         }
     }
@@ -717,7 +740,7 @@ class HDPIMInstallPipeline {
         for dependency in productInfo.dependencies {
             try HDPIMOperationContext.checkCancellation()
             guard HDPIMPackageMaterial.isLeafName(dependency.sapCode) else {
-                throw HDPIMMaterialError.invalid("非法依赖标识：\(dependency.sapCode)")
+                throw HDPIMMaterialError.invalid("Invalid dependency identifier: \(dependency.sapCode)")
             }
             let applicationURL = productDir.appendingPathComponent(dependency.sapCode)
                 .appendingPathComponent("application.json")
@@ -739,7 +762,7 @@ class HDPIMInstallPipeline {
                 if productInfo.reuseOnlyDependencies.contains(dependency.sapCode)
                     || !FileManager.default.fileExists(atPath: applicationURL.path) {
                     throw HDPIMMaterialError.unavailable(
-                        "依赖 \(dependency.sapCode) 已无法复用，请补齐安装材料后重试"
+                        "Dependency \(dependency.sapCode) can no longer be reused; please complete the install materials and retry"
                     )
                 }
                 continue
@@ -752,7 +775,7 @@ class HDPIMInstallPipeline {
                     sapCode: reused.sapCode, processorFamily: reused.processorFamily,
                     packageName: package.packageName, expectedInstallDir: package.installDir
                 ).first(where: { $0.productVersion == reused.version && $0.packageVersion == package.packageVersion }) else {
-                    throw HDPIMMaterialError.unavailable("依赖 \(reused.sapCode) 状态已变化，请补齐材料后重试")
+                    throw HDPIMMaterialError.unavailable("Dependency \(reused.sapCode) state has changed; please complete the materials and retry")
                 }
                 try HDPIMMaterialIntegrity.validateReuse(snapshot, context: propertyTable)
             }
@@ -792,20 +815,20 @@ class HDPIMInstallPipeline {
 
             guard productInstallDir.hasPrefix("/"), !productInstallDir.contains("\0"),
                   productInstallDir != "/" else {
-                throw HDPIMMaterialError.invalid("产品安装路径未正确展开：\(productInstallDir)")
+                throw HDPIMMaterialError.invalid("Product install path was not expanded properly: \(productInstallDir)")
             }
 
             for parsedPkg in appInfo.packages where !parsedPkg.path.isEmpty {
                 let zipPath = sapDir.appendingPathComponent(parsedPkg.fullPackageName)
                 guard HDPIMPackageMaterial.isLeafName(parsedPkg.fullPackageName) else {
-                    throw HDPIMMaterialError.invalid("非法包文件名：\(parsedPkg.fullPackageName)")
+                    throw HDPIMMaterialError.invalid("Invalid package file name: \(parsedPkg.fullPackageName)")
                 }
 
                 let aliasName = parsedPkg.aliasPackageName.isEmpty
                     ? parsedPkg.packageName
                     : parsedPkg.aliasPackageName
                 guard HDPIMPackageMaterial.isLeafName(aliasName) else {
-                    throw HDPIMMaterialError.invalid("非法 AliasPackageName：\(aliasName)")
+                    throw HDPIMMaterialError.invalid("Invalid AliasPackageName: \(aliasName)")
                 }
 
                 packages.append(PackageToInstall(
@@ -1002,6 +1025,11 @@ class HDPIMInstallPipeline {
         switch plan.mode {
         case .full(let previous):
             guard let previous else { return PreviousPackageActions(uninstall: [], repair: []) }
+            if !previous.installDir.isEmpty,
+               !FileManager.default.fileExists(atPath: previous.installDir) {
+                log("[HDPIM Pipeline] Warning: Previous install directory for \(previous.packageName) is missing (\(previous.installDir)); skipping stale uninstall cleanup")
+                return PreviousPackageActions(uninstall: [], repair: [])
+            }
             snapshot = previous
             modifiersOnly = false
         case .delta(let previous, _):
@@ -1019,7 +1047,7 @@ class HDPIMInstallPipeline {
         let xmlData: Data
         do {
             guard let path = snapshot.uninstallPIMXPath, !path.isEmpty else {
-                throw HDPIMMaterialError.invalid("旧包缺少卸载 PIMX：\(snapshot.packageName)")
+                throw HDPIMMaterialError.invalid("Previous package is missing uninstall PIMX: \(snapshot.packageName)")
             }
             url = URL(fileURLWithPath: path)
             xmlData = try HDPIMMaterialIntegrity.verifiedXML(url, sha1: snapshot.uninstallPIMXHash,
@@ -1031,7 +1059,7 @@ class HDPIMInstallPipeline {
                                  snapshot.sapCode, snapshot.productVersion, snapshot.packageName,
                                  snapshot.uninstallPIMXPath ?? "", plan.package.zipPath.path)
             if let logHandler { logHandler(warning) } else { print(warning) }
-            log("[HDPIM Pipeline] 旧卸载材料校验详情：\(error.localizedDescription)")
+            log("[HDPIM Pipeline] Previous uninstall material validation details: \(error.localizedDescription)")
             return PreviousPackageActions(uninstall: [], repair: [])
         }
         let parsed = try PIMXParser(propertyTable: context).parseUninstallCommands(
@@ -1045,14 +1073,14 @@ class HDPIMInstallPipeline {
             }
             guard needsRepair else { return PreviousPackageActions(uninstall: commands, repair: []) }
             guard let repairPath = snapshot.repairPIMXPath, !repairPath.isEmpty else {
-                throw HDPIMMaterialError.invalid("旧包缺少 Hook 恢复材料：\(snapshot.packageName)")
+                throw HDPIMMaterialError.invalid("Previous package is missing Hook recovery material: \(snapshot.packageName)")
             }
             let repairURL = URL(fileURLWithPath: repairPath)
             let repairXML = try HDPIMMaterialIntegrity.verifiedXML(repairURL, sha1: snapshot.repairPIMXHash, sha256: snapshot.repairPIMXHash256)
             context.setProperty("workflowType", "install")
             let repair = try PIMXParser(propertyTable: context).parseRepairCommands(pimxURL: repairURL, xmlData: repairXML)
             guard !repair.isEmpty else {
-                throw HDPIMMaterialError.invalid("旧包 Hook 恢复材料为空：\(snapshot.packageName)")
+                throw HDPIMMaterialError.invalid("Previous package Hook recovery material is empty: \(snapshot.packageName)")
             }
             try HDPIMRepairResources.validateStoredCommands(repair)
             _ = try HDPIMFileChange.from(repair)
@@ -1075,7 +1103,7 @@ class HDPIMInstallPipeline {
             try HDPIMOperationContext.checkCancellation()
             if case .databaseOnly(let snapshot) = prepared.plan.mode {
                 guard let path = snapshot.uninstallPIMXPath, !path.isEmpty else {
-                    throw HDPIMMaterialError.invalid("旧包缺少卸载 PIMX：\(snapshot.packageName)")
+                    throw HDPIMMaterialError.invalid("Previous package is missing uninstall PIMX: \(snapshot.packageName)")
                 }
                 let url = URL(fileURLWithPath: path)
                 let xml = try HDPIMMaterialIntegrity.verifiedXML(url, sha1: snapshot.uninstallPIMXHash,
@@ -1165,7 +1193,7 @@ class HDPIMInstallPipeline {
         }
         return try result.enumerated().map { index, item in
             guard let item else {
-                throw HDPIMMaterialError.unavailable("未完成包预检：\(plans[index].package.packageName)")
+                throw HDPIMMaterialError.unavailable("Package preflight not completed: \(plans[index].package.packageName)")
             }
             guard let extracted = item.extracted else { return item }
             let package = item.plan.package
@@ -1226,11 +1254,11 @@ class HDPIMInstallPipeline {
             let fullSize = plan.material.kind == .delta ? max(0, plan.material.full?.extractSize ?? 0) : 0
             let required = selectedSize.addingReportingOverflow(fullSize)
             let total = (volumes[key]?.required ?? 0).addingReportingOverflow(required.partialValue)
-            guard !required.overflow, !total.overflow else { throw HDPIMMaterialError.invalid("材料解压大小溢出") }
+            guard !required.overflow, !total.overflow else { throw HDPIMMaterialError.invalid("Material extraction size overflow") }
             volumes[key] = (min(available, volumes[key]?.available ?? available), total.partialValue)
         }
         for volume in volumes.values where volume.required > volume.available {
-            throw HDPIMMaterialError.unavailable("准备目录空间不足：预计需要 \(volume.required) 字节，可用 \(volume.available) 字节")
+            throw HDPIMMaterialError.unavailable("Insufficient disk space in staging directory: estimated \(volume.required) bytes required, \(volume.available) bytes available")
         }
     }
 
@@ -1243,8 +1271,8 @@ class HDPIMInstallPipeline {
             let now = ProcessInfo.processInfo.systemUptime
             var usage = rusage()
             getrusage(RUSAGE_SELF, &usage)
-            let bytes = inputBytes.map { "，材料字节=\($0)" } ?? ""
-            log(String(format: "[HDPIM 耗时] %@：%.3f s，累计 %.3f s，进程峰值内存=%lld 字节%@",
+            let bytes = inputBytes.map { ", materialBytes=\($0)" } ?? ""
+            log(String(format: "[HDPIM Timing] %@: %.3f s, total %.3f s, peak memory=%lld bytes%@",
                        stage, now - previous, now - started, Int64(usage.ru_maxrss), bytes))
             previous = now
         }
@@ -1274,7 +1302,7 @@ class HDPIMInstallPipeline {
                                                                             extracted: extracted.extractionResult,
                                                                             allowNetwork: allowNetwork)
                 do {
-                    progress(0.85, "正在校验并预计算差分补丁：\(package.packageName)")
+                    progress(0.85, "Verifying and precomputing delta patch: \(package.packageName)")
                     let delta = try await HDPIMDeltaHelper().prepare(diffJsonURL: diffURL, package: package,
                                                                propertyTable: context, extractDir: root)
                     progress(1, nil)
@@ -1283,17 +1311,17 @@ class HDPIMInstallPipeline {
                     let full = try initialPlan.material.selectingFull()
                     let plan = HDPIMPlannedPackage(package: package.selecting(full), material: full,
                                                    mode: .full(installed), fullFallbackReason: error.localizedDescription)
-                    log("[HDPIM Pipeline] \(package.packageName) 差分预检不适用，回退全量：\(error.localizedDescription)")
+                    log("[HDPIM Pipeline] \(package.packageName) delta preflight not applicable, falling back to full package: \(error.localizedDescription)")
                     try await HDPIMInstallMaterialPreparer.prepareFullFallback(plan, allowNetwork: allowNetwork) { fraction, status in
                         progress(0.85 + fraction * 0.06, status)
                     }
                     try HDPIMOperationContext.checkCancellation()
                     let fullRoot = root.appendingPathComponent("full-fallback", isDirectory: true)
-                    progress(0.91, "正在解压回退全量包：\(package.packageName) 0%")
+                    progress(0.91, "Extracting fallback full package: \(package.packageName) 0%")
                     let fullExtract = try await extractPackage(pkg: plan.package, to: fullRoot,
                                                               propertyTable: context, cancellationCheck: isCancelled,
                                                               progressHandler: { fraction in
-                        progress(0.91 + fraction * 0.09, "正在解压回退全量包：\(package.packageName) \(Int(fraction * 100))%")
+                        progress(0.91 + fraction * 0.09, "Extracting fallback full package: \(package.packageName) \(Int(fraction * 100))%")
                     })
                     context.setMediaFolder(fullRoot.path)
                     context.setSourceFolder(fullRoot.path)

@@ -44,7 +44,7 @@ struct MainContentView: View {
             }
             if let message = networkManager.catalogRefreshError {
                 HStack {
-                    Text(AppLocalized("刷新失败：\(message)")).foregroundColor(.secondary)
+                    Text(AppLocalized("Refresh failed: \(message)")).foregroundColor(.secondary)
                     Button(AppLocalized("重试"), action: onRetry).disabled(networkManager.isFetchingProducts)
                 }
                 .padding(8)
@@ -111,7 +111,7 @@ struct EmptyStateView: View {
     private var primaryMessage: String {
         searchText.isEmpty
             ? AppLocalized("暂无产品")
-            : AppLocalized("未找到 \"\(searchText)\" 相关产品")
+            : AppLocalized("No products found matching \"\(searchText)\"")
     }
 
     private var secondaryMessage: String {
@@ -151,7 +151,7 @@ private struct ActiveDownloadsBanner: View {
                     }
 
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(AppLocalized("\(displayCount) 个下载任务进行中"))
+                        Text(AppLocalized("\(displayCount) download tasks in progress"))
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundColor(.primary.opacity(0.9))
 
@@ -319,7 +319,7 @@ private struct FeedFooterView: View {
                 HStack(spacing: 3) {
                     Image(systemName: "arrow.down.circle.fill")
                         .font(.system(size: 10))
-                    Text(AppLocalized("\(activeDownloadCount) 个任务进行中"))
+                    Text(AppLocalized("\(activeDownloadCount) tasks in progress"))
                         .font(.system(size: 12))
                 }
                 .foregroundColor(.blue.opacity(0.85))
@@ -339,8 +339,8 @@ private struct FeedFooterView: View {
 
     private var footerText: String {
         searchText.isEmpty
-            ? AppLocalized("共 \(count) 款产品")
-            : AppLocalized("搜索 \"\(searchText)\" 命中 \(count) 款产品")
+            ? AppLocalized("\(count) products total")
+            : AppLocalized("Found \(count) products for \"\(searchText)\"")
     }
 }
 

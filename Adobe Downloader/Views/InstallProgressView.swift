@@ -357,32 +357,32 @@ enum InstallProgressTextParser {
         let source = phaseSource(from: status, logs: logs, outcome: outcome)
         let englishSource = source.lowercased()
 
-        if outcome == .completed || source.contains("安装完成") || source.contains("卸载完成") || englishSource.contains("install completed") || englishSource.contains("installation completed") || englishSource.contains("uninstall completed") || englishSource.contains("no packages need to be installed") {
+        if outcome == .completed || englishSource.contains("install completed") || englishSource.contains("installation completed") || englishSource.contains("uninstall completed") || englishSource.contains("no packages need to be installed") {
             return .finishing
         }
-        if isRollbackStatus(source) || source.contains("清理") || englishSource.contains("clean") {
+        if isRollbackStatus(source) || englishSource.contains("clean") {
             return .finishing
         }
-        if source.contains("正在全量安装") || source.contains("正在增量更新") || source.contains("正在安装") || source.contains("正在卸载") || source.contains("正在处理:") || englishSource.contains("installing") || englishSource.contains("uninstalling") || englishSource.contains("processing:") || englishSource.contains("performing a full installation") || englishSource.contains("applying delta update") {
+        if englishSource.contains("installing") || englishSource.contains("uninstalling") || englishSource.contains("processing:") || englishSource.contains("performing a full installation") || englishSource.contains("applying delta update") {
             return .installing
         }
-        if source.contains("解压") || englishSource.contains("extracting ") {
+        if englishSource.contains("extracting ") {
             return .extracting
         }
-        if source.contains("备份") || source.contains("恢复记录") || englishSource.contains("backing up ") {
+        if englishSource.contains("backing up ") {
             return .backingUp
         }
-        if source.contains("解析 driver.xml") || source.contains("收集包信息") || englishSource.contains("parsing driver.xml") || englishSource.contains("collecting package information") {
+        if englishSource.contains("parsing driver.xml") || englishSource.contains("collecting package information") {
             return .parsing
         }
-        if source.contains("分析 HDPIM 卸载") || source.contains("准备安装") || source.contains("准备卸载") || source.contains("重试安装") || source.contains("临时安装目录") || englishSource.contains("analyzing hdpim uninstall") || englishSource.contains("preparing install") || englishSource.contains("preparing uninstall") || englishSource.contains("preparing to install") || englishSource.contains("preparing to uninstall") || englishSource.contains("retrying install") || englishSource.contains("temporary install") {
+        if englishSource.contains("analyzing hdpim uninstall") || englishSource.contains("preparing install") || englishSource.contains("preparing uninstall") || englishSource.contains("preparing to install") || englishSource.contains("preparing to uninstall") || englishSource.contains("retrying install") || englishSource.contains("temporary install") {
             return .preparing
         }
         return .preparing
     }
 
     static func isRollbackStatus(_ text: String) -> Bool {
-        text.contains("回滚") || text.localizedCaseInsensitiveContains("rollback") ||
+        text.localizedCaseInsensitiveContains("rollback") ||
             text.localizedCaseInsensitiveContains("rolling back")
     }
 
@@ -403,23 +403,11 @@ enum InstallProgressTextParser {
     }
 
     private static func hasPhaseKeyword(_ text: String) -> Bool {
-        let keywords = ["准备安装", "准备卸载", "重试安装", "解析 driver.xml", "收集包信息", "分析 HDPIM 卸载", "备份", "恢复记录", "解压", "正在全量安装", "正在增量更新", "正在安装", "正在卸载", "正在处理:", "清理", "回滚", "安装完成", "卸载完成", "Preparing install", "Preparing uninstall", "Retrying install", "Analyzing HDPIM uninstall", "Backing up", "Extracting", "Installing", "Uninstalling", "Processing:", "clean", "rollback", "rolling back", "Install completed", "Installation completed", "Uninstall completed", "Preparing to install", "Preparing to uninstall", "Performing a full installation", "Applying delta update", "Parsing driver.xml", "Collecting package information"]
+        let keywords = ["Preparing install", "Preparing uninstall", "Retrying install", "Analyzing HDPIM uninstall", "Backing up", "Extracting", "Installing", "Uninstalling", "Processing:", "clean", "rollback", "rolling back", "Install completed", "Installation completed", "Uninstall completed", "Preparing to install", "Preparing to uninstall", "Performing a full installation", "Applying delta update", "Parsing driver.xml", "Collecting package information"]
         return keywords.contains { text.localizedCaseInsensitiveContains($0) }
     }
 
     private static func extractPackageName(from text: String) -> String? {
-        if let packageName = extractSegment(after: "正在解压 ", in: text) {
-            return packageName
-        }
-
-        if let packageName = extractSegment(after: "正在安装 ", in: text) {
-            return packageName
-        }
-
-        if let packageName = extractSegment(after: "正在卸载 ", in: text) {
-            return packageName
-        }
-
         if let packageName = extractSegment(after: "Extracting ", in: text) {
             return packageName
         }
@@ -448,7 +436,7 @@ enum InstallProgressTextParser {
         }
 
         let source = String(text[range.upperBound...])
-        let separators = ["...", "…", "(", "（", ":", "：", "，", "。"]
+        let separators = ["...", "…", "(", ":", ",", "."]
         let endIndex = separators
             .compactMap { source.range(of: $0)?.lowerBound }
             .min() ?? source.endIndex
@@ -458,7 +446,7 @@ enum InstallProgressTextParser {
 }
 
 private enum InstallProgressPanel: String, CaseIterable {
-    case overview = "进度详情"
+    case overview = "Progress Details"
     case logs = "安装日志"
 
     func title(for operation: InstallProgressOperation) -> String {
@@ -1065,7 +1053,7 @@ private struct InstallPackageProgressRow: View {
             ProgressView(value: outcome == .running && package.stage == .registering ? nil : progress)
                 .progressViewStyle(.linear)
                 .tint(tint)
-                .accessibilityLabel(package.name + "，" + stageTitle)
+                .accessibilityLabel(package.name + ", " + stageTitle)
         }
     }
 }
@@ -1338,10 +1326,10 @@ private func installLogDisplayText(_ line: String) -> String {
         data: InstallProgressViewData(
             productName: "Adobe Photoshop",
             progress: 0.45,
-            status: "正在安装核心组件...",
+            status: "Installing core components...",
             logs: [
-                "[HDPIM Pipeline] driver.xml 解析成功",
-                "[HDPIM Pipeline] 开始解压 CorePackage"
+                "[HDPIM Pipeline] driver.xml parsed successfully",
+                "[HDPIM Pipeline] Extracting CorePackage"
             ],
             installCommand: "",
             errorDetails: nil,
@@ -1358,16 +1346,16 @@ private func installLogDisplayText(_ line: String) -> String {
         data: InstallProgressViewData(
             productName: "Adobe Photoshop",
             progress: 0.62,
-            status: "安装失败: 核心组件安装异常",
+            status: "Installation failed: Core component installation error",
             logs: [
-                "[HDPIM Pipeline] 开始解压 CorePackage",
-                "[HDPIM Pipeline] 正在安装 CorePackage"
+                "[HDPIM Pipeline] Extracting CorePackage",
+                "[HDPIM Pipeline] Installing CorePackage"
             ],
             installCommand: "HDPIM Engine (内置安装引擎，无需外部命令)",
             errorDetails: "CorePackage: file copy failed",
             phase: .installing,
             outcome: .failed,
-            contextStatus: "正在安装 CorePackage..."
+            contextStatus: "Installing CorePackage..."
         ),
         onCancel: {},
         onRetry: {}
@@ -1381,8 +1369,8 @@ private func installLogDisplayText(_ line: String) -> String {
             progress: 1.0,
             status: "安装完成",
             logs: [
-                "[HDPIM Pipeline] 正在清理临时文件",
-                "[HDPIM Pipeline] 安装完成"
+                "[HDPIM Pipeline] Cleaning up temporary files",
+                "[HDPIM Pipeline] Installation completed"
             ],
             installCommand: "",
             errorDetails: nil,
@@ -1394,15 +1382,15 @@ private func installLogDisplayText(_ line: String) -> String {
     )
 }
 
-#Preview("在深色模式下") {
+#Preview("Dark Mode") {
     InstallProgressView(
         data: InstallProgressViewData(
             productName: "Adobe Photoshop",
             progress: 0.75,
-            status: "正在解压 CameraRawPackage (3/6)... 72%",
+            status: "Extracting CameraRawPackage (3/6)... 72%",
             logs: [
-                "[HDPIM Pipeline] 解压完成 CorePackage",
-                "[HDPIM Pipeline] 开始解压 CameraRawPackage"
+                "[HDPIM Pipeline] Extracted CorePackage",
+                "[HDPIM Pipeline] Extracting CameraRawPackage"
             ],
             installCommand: "",
             errorDetails: nil,

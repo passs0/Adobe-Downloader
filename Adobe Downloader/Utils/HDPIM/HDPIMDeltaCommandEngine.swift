@@ -27,8 +27,8 @@ enum DeltaPreflightError: Error, LocalizedError {
     case patchUnavailable(String)
     var errorDescription: String? {
         switch self {
-        case .invalidBase(let reason): return "差分旧文件校验失败：\(reason)"
-        case .patchUnavailable(let reason): return "差分补丁无法应用：\(reason)"
+        case .invalidBase(let reason): return "Delta base file verification failed: \(reason)"
+        case .patchUnavailable(let reason): return "Delta patch cannot be applied: \(reason)"
         }
     }
 }
@@ -81,7 +81,7 @@ final class HDPIMDeltaCommandEngine {
             let legacyAction = stringValue(entry["action"]).uppercased()
             let deltaAction = action.isEmpty ? legacyAction : action
             guard !deltaAction.isEmpty else {
-                throw DeltaCommandError.diffJsonParseFailed("缺少 deltaAction，index=\(index)")
+                throw DeltaCommandError.diffJsonParseFailed("Missing deltaAction, index=\(index)")
             }
 
             let sourcePath = try resolveSourcePath(stringValue(entry["source"]), extractDir: extractDir, installDir: installDir)
@@ -109,7 +109,7 @@ final class HDPIMDeltaCommandEngine {
 
             case "EXISTS":
                 guard !destinationPath.isEmpty else {
-                    throw DeltaCommandError.diffJsonParseFailed("EXISTS 缺少 destination，index=\(index)")
+                    throw DeltaCommandError.diffJsonParseFailed("EXISTS missing destination, index=\(index)")
                 }
                 commands.append(DeltaCommand(type: .exists(path: destinationPath), index: index,
                                              oldFileHash: stringValue(entry["hash"])))
@@ -203,7 +203,7 @@ final class HDPIMDeltaCommandEngine {
                 )
 
             default:
-                throw DeltaCommandError.diffJsonParseFailed("不支持的 deltaAction=\(deltaAction)，index=\(index)")
+                throw DeltaCommandError.diffJsonParseFailed("Unsupported deltaAction=\(deltaAction), index=\(index)")
             }
 
             let recordsAsset = ["EXISTS", "PATCH", "PATCH_FILE", "ADD", "OVERWRITE", "COPY", "COPY_FILE", "MOVE", "MOVE_FILE"]
@@ -233,7 +233,7 @@ final class HDPIMDeltaCommandEngine {
             }
             let resolved = URL(fileURLWithPath: source).resolvingSymlinksInPath().path
             guard resolved.hasPrefix(payloadRoot + "/") else {
-                throw DeltaCommandError.diffJsonParseFailed("差分载荷超出解压目录：\(source)")
+                throw DeltaCommandError.diffJsonParseFailed("Delta payload escapes extraction directory: \(source)")
             }
         }
         return GeneratedPlan(commands: try resolveLocalizedBases(associateOldFileHashes(commands)),
@@ -277,7 +277,7 @@ final class HDPIMDeltaCommandEngine {
                   !hash.isEmpty else { continue }
             let key = URL(fileURLWithPath: path).standardizedFileURL.path
             if let previous = hashes[key], previous != hash {
-                throw DeltaCommandError.diffJsonParseFailed("EXISTS 摘要冲突：\(path)")
+                throw DeltaCommandError.diffJsonParseFailed("EXISTS digest conflict: \(path)")
             }
             hashes[key] = hash
         }
@@ -300,7 +300,7 @@ final class HDPIMDeltaCommandEngine {
                 parent.appendingPathComponent($0).path
             }
             guard let source = candidates.first(where: { FileManager.default.fileExists(atPath: $0) }) else {
-                throw DeltaPreflightError.invalidBase("找不到本地化旧目录：\(destination)")
+                throw DeltaPreflightError.invalidBase("Localized base directory not found: \(destination)")
             }
             aliases.append((destination, source))
         }
@@ -328,17 +328,17 @@ final class HDPIMDeltaCommandEngine {
             switch command.type {
             case .patchFile(let patch, let target):
                 guard patchTargets.insert(target).inserted else {
-                    throw DeltaCommandError.diffJsonParseFailed("同一目标重复 PATCH：\(target)")
+                    throw DeltaCommandError.diffJsonParseFailed("Duplicate PATCH for target: \(target)")
                 }
                 guard FileManager.default.fileExists(atPath: patch) else {
-                    throw DeltaCommandError.diffJsonParseFailed("差分载荷缺失：\(patch)")
+                    throw DeltaCommandError.diffJsonParseFailed("Missing delta payload: \(patch)")
                 }
                 try validateOldFile(command.oldFilePath ?? target, hash: command.oldFileHash, requiresHash: true)
             case .exists(let path):
                 try validateOldFile(command.oldFilePath ?? path, hash: command.oldFileHash, requiresHash: false)
             case .copyFile(let source, _), .moveFile(let source, _):
                 guard FileManager.default.fileExists(atPath: source) else {
-                    throw DeltaCommandError.diffJsonParseFailed("差分新文件缺失：\(source)")
+                    throw DeltaCommandError.diffJsonParseFailed("Missing delta new file: \(source)")
                 }
             default:
                 break
@@ -388,7 +388,7 @@ final class HDPIMDeltaCommandEngine {
             catch is CancellationError { throw CancellationError() }
             catch {
                 if case .patchFile(let patch, let target) = command.type {
-                    throw DeltaPreflightError.patchUnavailable("\(target)（补丁 \((patch as NSString).lastPathComponent)）：\(error.localizedDescription)")
+                    throw DeltaPreflightError.patchUnavailable("\(target) (patch \((patch as NSString).lastPathComponent)): \(error.localizedDescription)")
                 }
                 throw DeltaPreflightError.patchUnavailable(error.localizedDescription)
             }
@@ -402,15 +402,15 @@ final class HDPIMDeltaCommandEngine {
 
     private func validateOldFile(_ path: String, hash: String?, requiresHash: Bool) throws {
         guard FileManager.default.fileExists(atPath: path) else {
-            throw DeltaPreflightError.invalidBase("旧文件不存在：\(path)")
+            throw DeltaPreflightError.invalidBase("Base file does not exist: \(path)")
         }
         let expected = (hash ?? "").lowercased()
         if expected.isEmpty && !requiresHash { return }
         guard expected.count == 64, expected.allSatisfy({ $0.isHexDigit }) else {
-            throw DeltaPreflightError.invalidBase("缺少 SHA-256：\(path)")
+            throw DeltaPreflightError.invalidBase("Missing SHA-256: \(path)")
         }
         guard try fileHash(path) == expected else {
-            throw DeltaPreflightError.invalidBase("SHA-256 不匹配：\(path)")
+            throw DeltaPreflightError.invalidBase("SHA-256 mismatch: \(path)")
         }
     }
 
@@ -418,10 +418,10 @@ final class HDPIMDeltaCommandEngine {
         let expected = (hash ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !expected.isEmpty else { return }
         guard expected.count == 64, expected.allSatisfy({ $0.isHexDigit }) else {
-            throw DeltaPreflightError.patchUnavailable("补丁结果 SHA-256 格式无效：\(path)")
+            throw DeltaPreflightError.patchUnavailable("Invalid patch result SHA-256 format: \(path)")
         }
         guard try fileHash(path) == expected else {
-            throw DeltaPreflightError.patchUnavailable("补丁结果 SHA-256 不匹配：\(path)")
+            throw DeltaPreflightError.patchUnavailable("Patch result SHA-256 mismatch: \(path)")
         }
     }
 
@@ -489,7 +489,7 @@ final class HDPIMDeltaCommandEngine {
             switch cmd.type {
             case .exists(let path):
                 guard FileManager.default.fileExists(atPath: path) else {
-                    throw DeltaPreflightError.invalidBase("旧文件不存在：\(path)")
+                    throw DeltaPreflightError.invalidBase("Base file does not exist: \(path)")
                 }
             case .patchFile(let patch, let target):
                 try executePatch(patch: patch, target: target, newFileHash: cmd.newFileHash)

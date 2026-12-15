@@ -20,12 +20,12 @@ struct QAView: View {
 
                     QAItem(
                         question: AppLocalized("为什么有时候下载会失败？"),
-                        answer: AppLocalized("下载失败可能有多种原因：\n1. 网络连接不稳定\n2. Adobe 服务器响应超时\n3. 本地磁盘空间不足\n建议您检查网络连接并重试，如果问题持续存在，可以尝试使用代理或 VPN。")
+                        answer: AppLocalized("Download failures can have several causes:\n1. Unstable network connection\n2. Adobe server response timeout\n3. Insufficient local disk space\nPlease check your network connection and try again. If the issue persists, try using a proxy or VPN.")
                     )
 
                     QAItem(
                         question: AppLocalized("如何修复安装失败的问题？"),
-                        answer: AppLocalized("如果安装失败，您可以尝试以下步骤：\n1. 确保已正确启用并连接 Helper\n2. 检查磁盘剩余空间是否充足\n3. 尝试重新下载并安装\n如果问题仍然存在，可以尝试重新启用 Helper。")
+                        answer: AppLocalized("If installation fails, try the following steps:\n1. Make sure Helper is properly enabled and connected\n2. Check that there is enough free disk space\n3. Try downloading and installing again\nIf the issue persists, try re-enabling Helper.")
                     )
 
                     QAItem(

@@ -47,7 +47,7 @@ class UninstallPIMXGenerator {
         try xmlData.write(to: filePath, options: .atomic)
         let publishedData = try Data(contentsOf: filePath)
         guard publishedData == xmlData else {
-            throw HDPIMMaterialError.invalid("材料写入后回读不一致：\(filePath.path)")
+            throw HDPIMMaterialError.invalid("Material readback mismatch after write: \(filePath.path)")
         }
 
         let sha1 = Insecure.SHA1.hash(data: publishedData)

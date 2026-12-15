@@ -61,9 +61,9 @@ struct HDPIMUninstallDatabaseState {
             if let product = products[latestIdentity], product.baseVersion == version {
                 return product
             }
-            throw HDPIMUninstallStateError.invalidState("产品 \(sapCode) \(version) 的安装版本映射无效")
+            throw HDPIMUninstallStateError.invalidState("Invalid installed version mapping for product \(sapCode) \(version)")
         }
-        throw HDPIMUninstallStateError.invalidState("未找到已安装产品 \(sapCode) \(version) \(processorFamily.rawValue)")
+        throw HDPIMUninstallStateError.invalidState("Installed product not found: \(sapCode) \(version) \(processorFamily.rawValue)")
     }
 }
 
@@ -85,9 +85,9 @@ extension HDPIMDatabase {
             FROM product_installation_meta_info
             """) {
             let identity = try uninstallIdentity(row)
-            let key = try uninstallRequired(row[3], label: "产品元数据键")
+            let key = try uninstallRequired(row[3], label: "product metadata key")
             guard metadataByProduct[identity]?[key] == nil else {
-                throw HDPIMUninstallStateError.invalidState("产品元数据重复：\(identity.sapCode) \(key)")
+                throw HDPIMUninstallStateError.invalidState("Duplicate product metadata: \(identity.sapCode) \(key)")
             }
             metadataByProduct[identity, default: [:]][key] = row[4] ?? ""
         }
@@ -98,7 +98,7 @@ extension HDPIMDatabase {
             FROM product_installation_info WHERE Status = ?
             """, parameters: [HDPIMInstallStatus.installed.rawValue]) {
             guard installedIdentities.insert(try uninstallIdentity(row)).inserted else {
-                throw HDPIMUninstallStateError.invalidState("数据库包含重复的已安装产品")
+                throw HDPIMUninstallStateError.invalidState("Database contains duplicate installed product")
             }
         }
 
@@ -111,9 +111,9 @@ extension HDPIMDatabase {
              AND p.ProcessorFamily = m.ProcessorFamily AND p.Status = ?
             """, parameters: [HDPIMInstallStatus.installed.rawValue]) {
             let identity = try uninstallPackageIdentity(row)
-            let key = try uninstallRequired(row[5], label: "包元数据键")
+            let key = try uninstallRequired(row[5], label: "package metadata key")
             guard packageMetadata[identity]?[key] == nil else {
-                throw HDPIMUninstallStateError.invalidState("包元数据重复：\(identity.packageName) \(key)")
+                throw HDPIMUninstallStateError.invalidState("Duplicate package metadata: \(identity.packageName) \(key)")
             }
             packageMetadata[identity, default: [:]][key] = row[6] ?? ""
         }
@@ -140,12 +140,12 @@ extension HDPIMDatabase {
             """, parameters: [HDPIMInstallStatus.installed.rawValue]) {
             let key = try uninstallPackageIdentity(row)
             guard packageIdentities.insert(key).inserted else {
-                throw HDPIMUninstallStateError.invalidState("数据库包含重复的已安装包：\(key.packageName)")
+                throw HDPIMUninstallStateError.invalidState("Database contains duplicate installed package: \(key.packageName)")
             }
             let meta = packageMetadata[key] ?? [:]
             let sequenceValue = meta[HDPIMPackageMetaKey.sequenceNumber.rawValue] ?? "0"
             guard let sequence = Int(sequenceValue) else {
-                throw HDPIMUninstallStateError.invalidState("包安装顺序无效：\(key.packageName)")
+                throw HDPIMUninstallStateError.invalidState("Invalid package install order: \(key.packageName)")
             }
             packagesByProduct[key.product, default: []].append(HDPIMNativePackageContext(
                 sapCode: key.product.sapCode,
@@ -211,7 +211,7 @@ extension HDPIMDatabase {
 
     func beginUninstallTransaction() throws {
         guard let handle = dbHandle, sqlite3_get_autocommit(handle) != 0 else {
-            throw HDPIMUninstallStateError.invalidState("卸载事务无法开始：数据库未打开或已有事务")
+            throw HDPIMUninstallStateError.invalidState("Cannot start uninstall transaction: database is not open or a transaction is already active")
         }
         try uninstallExecute("BEGIN IMMEDIATE")
     }
@@ -239,13 +239,13 @@ extension HDPIMDatabase {
             SELECT 1 FROM product_installation_info
             WHERE SAPCode = ? AND ProductVersion = ? AND ProcessorFamily = ? AND Status = ? LIMIT 1
             """, parameters: identity.bindings + [HDPIMInstallStatus.installed.rawValue])).isEmpty else {
-            throw HDPIMUninstallStateError.invalidState("待卸载产品的安装记录已改变：\(identity.sapCode) \(identity.version)")
+            throw HDPIMUninstallStateError.invalidState("Install records changed for product to uninstall: \(identity.sapCode) \(identity.version)")
         }
 
         let plannedPackages = Set(product.packages.map(UninstallPackageIdentity.init))
         for key in Set(removedPackages.map(UninstallPackageIdentity.init)) {
             guard key.product == identity, plannedPackages.contains(key) else {
-                throw HDPIMUninstallStateError.invalidState("卸载包不属于当前产品计划：\(key.packageName)")
+                throw HDPIMUninstallStateError.invalidState("Uninstall package does not belong to current product plan: \(key.packageName)")
             }
             for table in ["Package_reference_info", "package_installation_meta_info", "package_installation_info"] {
                 try uninstallExecute("""
@@ -274,8 +274,8 @@ extension HDPIMDatabase {
                  AND m.PackageVersion = p.PackageVersion AND m.Key = ?
                 WHERE p.SAPCode = ? AND p.ProductVersion = ? AND p.ProcessorFamily = ?
                 """, parameters: [HDPIMPackageExtraMetaKey.module.rawValue] + identity.bindings) {
-                let packageName = try uninstallRequired(row[0], label: "包名")
-                let packageVersion = try uninstallRequired(row[1], label: "包版本")
+                let packageName = try uninstallRequired(row[0], label: "package name")
+                let packageVersion = try uninstallRequired(row[1], label: "package version")
                 let modules = uninstallMetaValues(row[2] ?? "").intersection(remainingModules)
                 try uninstallExecute("""
                     UPDATE package_installation_meta_info SET Value = ?
@@ -330,7 +330,7 @@ extension HDPIMDatabase {
 
     private func requireUninstallTransaction() throws {
         guard let handle = dbHandle, sqlite3_get_autocommit(handle) == 0 else {
-            throw HDPIMUninstallStateError.invalidState("卸载数据库写入需要调用方持有事务")
+            throw HDPIMUninstallStateError.invalidState("Uninstall database write requires caller to hold a transaction")
         }
     }
 
@@ -339,7 +339,7 @@ extension HDPIMDatabase {
             SELECT 1 FROM package_installation_info
             WHERE SAPCode = ? AND ProductVersion = ? AND ProcessorFamily = ? LIMIT 1
             """, parameters: identity.bindings).isEmpty else {
-            throw HDPIMUninstallStateError.invalidState("产品仍有安装包，不能删除产品记录：\(identity.sapCode) \(identity.version)")
+            throw HDPIMUninstallStateError.invalidState("Product still has installed packages; cannot delete product record: \(identity.sapCode) \(identity.version)")
         }
     }
 
@@ -371,7 +371,7 @@ extension HDPIMDatabase {
 
     private func uninstallRows(_ sql: String, parameters: [String] = []) throws -> [[String?]] {
         guard let handle = dbHandle else {
-            throw HDPIMUninstallStateError.invalidState("卸载数据库未打开")
+            throw HDPIMUninstallStateError.invalidState("Uninstall database is not open")
         }
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(handle, sql, -1, &statement, nil) == SQLITE_OK, let statement else {
@@ -380,7 +380,7 @@ extension HDPIMDatabase {
         }
         defer { sqlite3_finalize(statement) }
         guard sqlite3_bind_parameter_count(statement) == Int32(parameters.count) else {
-            throw HDPIMUninstallStateError.invalidState("卸载数据库语句参数数量不匹配")
+            throw HDPIMUninstallStateError.invalidState("Uninstall database statement parameter count mismatch")
         }
         let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
         for (offset, value) in parameters.enumerated() {
@@ -430,13 +430,13 @@ private struct UninstallPackageIdentity: Hashable {
 }
 
 private func uninstallIdentity(_ row: [String?]) throws -> HDPIMUninstallIdentity {
-    let rawFamily = try uninstallRequired(row[2], label: "产品架构")
+    let rawFamily = try uninstallRequired(row[2], label: "product architecture")
     guard let family = HDPIMProcessorFamily(rawValue: rawFamily) else {
-        throw HDPIMUninstallStateError.invalidState("数据库中的产品架构无效：\(rawFamily)")
+        throw HDPIMUninstallStateError.invalidState("Invalid product architecture in database: \(rawFamily)")
     }
     return HDPIMUninstallIdentity(
         sapCode: try uninstallRequired(row[0], label: "SAPCode"),
-        version: try uninstallRequired(row[1], label: "产品版本"),
+        version: try uninstallRequired(row[1], label: "product version"),
         processorFamily: family
     )
 }
@@ -444,14 +444,14 @@ private func uninstallIdentity(_ row: [String?]) throws -> HDPIMUninstallIdentit
 private func uninstallPackageIdentity(_ row: [String?]) throws -> UninstallPackageIdentity {
     UninstallPackageIdentity(
         product: try uninstallIdentity(row),
-        packageName: try uninstallRequired(row[3], label: "包名"),
-        packageVersion: try uninstallRequired(row[4], label: "包版本")
+        packageName: try uninstallRequired(row[3], label: "package name"),
+        packageVersion: try uninstallRequired(row[4], label: "package version")
     )
 }
 
 private func uninstallRequired(_ value: String?, label: String) throws -> String {
     guard let value, !value.isEmpty else {
-        throw HDPIMUninstallStateError.invalidState("数据库中的\(label)为空")
+        throw HDPIMUninstallStateError.invalidState("Empty \(label) in database")
     }
     return value
 }

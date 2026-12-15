@@ -151,7 +151,7 @@ class NetworkManager: ObservableObject {
             $0.id != taskID && $0.status.isActive
                 && $0.directory.standardizedFileURL.resolvingSymlinksInPath() == path
         }) {
-            throw NetworkError.invalidData("下载目录正由 \(owner.displayName) 的活动任务使用，请暂停或完成该任务后重试")
+            throw NetworkError.invalidData("Download directory is currently in use by an active task for \(owner.displayName); please pause or complete that task and try again")
         }
     }
 
@@ -180,7 +180,7 @@ class NetworkManager: ObservableObject {
             dependenciesToDownload: [],
             createAt: Date(),
             totalStatus: .preparing(DownloadStatus.PrepareInfo(
-                message: "正在准备自定义下载...",
+                message: "Preparing custom download...",
                 timestamp: Date(),
                 stage: .initializing
             )),
@@ -192,7 +192,7 @@ class NetworkManager: ObservableObject {
                 ?? selectedPlatform,
             targetArchitecture: snapshot.context.architecture.rawValue)
         guard let generation = task.execution.begin() else {
-            throw NetworkError.invalidData("该任务仍在运行或停止中，请稍后重试")
+            throw NetworkError.invalidData("This task is still running or stopping; please try again later")
         }
         defer { task.execution.finish(generation) }
         task.catalogSnapshot = snapshot
@@ -201,7 +201,7 @@ class NetworkManager: ObservableObject {
             downloadTasks.append(task)
         }
         task.totalStatus = .preparing(DownloadStatus.PrepareInfo(
-            message: "正在准备自定义下载...",
+            message: "Preparing custom download...",
             timestamp: Date(),
             stage: .initializing
         ))
@@ -722,15 +722,15 @@ class NetworkManager: ObservableObject {
         guard uninstallSessionID == sessionID else { return }
         uninstallSessionFinished = true
         uninstallResult = result
-        for diagnostic in result.diagnostics ?? [] { appendUninstallLog("诊断：" + diagnostic) }
-        for warning in result.warnings { appendUninstallLog("警告：" + warning) }
+        for diagnostic in result.diagnostics ?? [] { appendUninstallLog("Diagnostic: " + diagnostic) }
+        for warning in result.warnings { appendUninstallLog("Warning: " + warning) }
         if let details = result.details { appendUninstallLog(details) }
-        if let directory = result.recoveryDirectory { appendUninstallLog("恢复目录：" + directory) }
+        if let directory = result.recoveryDirectory { appendUninstallLog("Recovery directory: " + directory) }
         switch result.outcome {
         case .completed, .warnings:
             lastUninstallProgress = 1
             lastUninstallPhase = .finishing
-            lastUninstallStatus = result.outcome == .warnings ? "卸载完成（有警告）" : "卸载完成"
+            lastUninstallStatus = result.outcome == .warnings ? "Uninstall completed (with warnings)" : "Uninstall completed"
             appendUninstallLog(lastUninstallStatus)
             uninstallState = .completed
         case .cancelled, .failed, .partial:
@@ -777,7 +777,7 @@ class NetworkManager: ObservableObject {
         }
         let details = helperError.map { "\n" + $0.localizedDescription } ?? ""
         throw NSError(domain: "HDPIMUninstall", code: 1, userInfo: [NSLocalizedDescriptionKey:
-            "卸载进程未返回完整结果，无法确认卸载或恢复是否完成，请检查安装状态和日志。" + details])
+            "The uninstall process did not return a complete result, so uninstallation or recovery completion cannot be confirmed. Please check the installation status and logs." + details])
     }
 
     private struct UninstallOutputState {
@@ -805,7 +805,7 @@ class NetworkManager: ObservableObject {
                     }
                     state.result = try JSONDecoder().decode(HDPIMUninstallResult.self, from: data)
                 } catch {
-                    state.lastError = "无法读取卸载结果：" + error.localizedDescription
+                    state.lastError = "Unable to read uninstall result: " + error.localizedDescription
                 }
             } else if line.hasPrefix("PROGRESS|") {
                 let fields = line.split(separator: "|", maxSplits: 2).map(String.init)
@@ -827,8 +827,7 @@ class NetworkManager: ObservableObject {
                 #if DEBUG
                 appendUninstallLog(message)
                 #else
-                if message.contains("警告") || message.localizedCaseInsensitiveContains("warning") || message.contains("失败") ||
-                    message.contains("恢复") || message.contains("耗时") ||
+                if message.localizedCaseInsensitiveContains("warning") ||
                     message.localizedCaseInsensitiveContains("failed") ||
                     message.localizedCaseInsensitiveContains("recovery") ||
                     message.localizedCaseInsensitiveContains("elapsed") {
@@ -871,7 +870,7 @@ class NetworkManager: ObservableObject {
 	private func normalizedUninstallFailureStatus(from error: Error) -> String {
 		let message = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
 		let prefix = AppLocalized("卸载失败")
-		if message.hasPrefix(prefix) || message.hasPrefix("卸载失败") || message.hasPrefix("Uninstall failed") {
+		if message.hasPrefix(prefix) || message.hasPrefix("Uninstall failed") {
 			return message
 		}
 		return String(format: AppLocalized("卸载失败: %@"), message)
@@ -881,7 +880,7 @@ class NetworkManager: ObservableObject {
         lastInstallationProgress = progress
         lastInstallationStatus = status
 
-        if status == AppLocalized("安装完成") || status == "安装完成" || status == "Installation completed" {
+        if status == AppLocalized("安装完成") || status == "Installation completed" {
             lastInstallationPhase = .finishing
             return
         }
@@ -895,7 +894,7 @@ class NetworkManager: ObservableObject {
     private func normalizedInstallFailureStatus(from error: Error) -> String {
         let message = error.localizedDescription.trimmingCharacters(in: .whitespacesAndNewlines)
         let failurePrefix = AppLocalized("安装失败")
-        if message.hasPrefix(failurePrefix) || message.hasPrefix("安装失败") || message.hasPrefix("Install failed") {
+        if message.hasPrefix(failurePrefix) || message.hasPrefix("Install failed") {
             return message
         }
         return String(format: AppLocalized("安装失败: %@"), message)
@@ -939,8 +938,7 @@ class NetworkManager: ObservableObject {
             return false
         }
 
-        if message.contains("正在解压 ") || message.contains("正在安装 ") ||
-            message.contains("Extracting ") || message.contains("Installing ") {
+        if message.contains("Extracting ") || message.contains("Installing ") {
             return true
         }
 
@@ -948,7 +946,7 @@ class NetworkManager: ObservableObject {
     }
 
     private func isProcessingInstallLog(_ message: String) -> Bool {
-        message.contains("正在处理:") || message.localizedCaseInsensitiveContains("processing:")
+        message.localizedCaseInsensitiveContains("processing:")
     }
 
     func getApplicationInfo(buildGuid: String) async throws -> String {

@@ -109,7 +109,7 @@ class HDPIMPropertyTable {
             let endsComponent = range.upperBound == expanded.endIndex || expanded[range.upperBound] == "/"
             // 独立的 [目录变量] 或仍未展开的已登记属性必须报错；镜头文件名中的 ED[IF] 等保留字面值。
             if properties[key.lowercased()] != nil || (startsComponent && endsComponent) {
-                throw HDPIMMaterialError.invalid("安装路径包含未解析的占位符：[\(key)]：\(rawPath)")
+                throw HDPIMMaterialError.invalid("Install path contains unresolved placeholder: [\(key)]: \(rawPath)")
             }
         }
         return (expanded as NSString).standardizingPath

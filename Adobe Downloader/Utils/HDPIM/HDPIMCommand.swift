@@ -124,8 +124,8 @@ enum HDPIMCommandExecutor {
     ) async throws {
         let result = try await executeShell(command)
         if result.hasPrefix("Error:") {
-            print("[HDPIM] Shell 命令失败: \(command)")
-            print("[HDPIM] 错误输出: \(result)")
+            print("[HDPIM] Shell command failed: \(command)")
+            print("[HDPIM] Error output: \(result)")
             throw error
         }
     }
@@ -269,7 +269,7 @@ class HDPIMCommandEngine {
                         pimxFragments: pimxFragments
                     )
                 } else {
-                    print("命令 '\(command.commandName)' 执行失败 (非致命): \(error.localizedDescription)")
+                    print("Command '\(command.commandName)' failed (non-fatal): \(error.localizedDescription)")
                 }
             }
         }

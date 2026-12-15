@@ -74,12 +74,12 @@ struct HDPIMPackageMaterial: Codable, Equatable {
         let previous = original.material == nil ? nil : try resolve(original, compressionType: compressionType)
         let full = previous?.full ?? Payload(package: original, compressionType: compressionType)
         guard previous?.kind != .delta || previous?.full != nil else {
-            throw HDPIMMaterialError.invalid("旧差分清单缺少原始全量来源：\(original.packageName)")
+            throw HDPIMMaterialError.invalid("Previous delta manifest is missing original full source: \(original.packageName)")
         }
         let source = previous?.sourceBaseURL ?? sourceBaseURL
         if deltaBaseVersion.isEmpty {
             guard selectedFileName == full.fileName else {
-                throw HDPIMMaterialError.invalid("全量包文件名与原始清单不一致：\(selectedFileName)")
+                throw HDPIMMaterialError.invalid("Full package file name does not match original manifest: \(selectedFileName)")
             }
             return HDPIMPackageMaterial(schemaVersion: 1, logicalPackageName: original.packageName,
                                         packageVersion: original.packageVersion, kind: .full,
@@ -89,7 +89,7 @@ struct HDPIMPackageMaterial: Codable, Equatable {
             $0.basePackageVersion == deltaBaseVersion && Payload.deltaFileName($0) == selectedFileName
         }
         guard matches.count == 1, let delta = matches.first else {
-            throw HDPIMMaterialError.invalid("无法唯一确定差分材料：\(selectedFileName)，BasePackageVersion=\(deltaBaseVersion)")
+            throw HDPIMMaterialError.invalid("Cannot uniquely identify delta material: \(selectedFileName), BasePackageVersion=\(deltaBaseVersion)")
         }
         return HDPIMPackageMaterial(schemaVersion: 1, logicalPackageName: original.packageName,
                                     packageVersion: original.packageVersion, kind: .delta,
@@ -120,7 +120,7 @@ struct HDPIMPackageMaterial: Codable, Equatable {
               !package.deltaPackages.contains(where: {
                   Payload.deltaFileName($0) == package.fullPackageName || sameResourcePath($0.path, package.path)
               }) else {
-            throw HDPIMMaterialError.invalid("差分材料与候选身份不一致：\(package.fullPackageName)")
+            throw HDPIMMaterialError.invalid("Delta material does not match candidate identity: \(package.fullPackageName)")
         }
         let full = Payload(package: package, compressionType: compressionType)
         let material = HDPIMPackageMaterial(schemaVersion: 1, logicalPackageName: package.packageName,
@@ -137,27 +137,27 @@ struct HDPIMPackageMaterial: Codable, Equatable {
               Self.sameResourcePath(selected.path, package.path), selected.downloadSize == package.downloadSize,
               selected.downloadSize >= 0, selected.extractSize >= 0,
               Self.isLeafName(selected.fileName) else {
-            throw HDPIMMaterialError.invalid("安装材料身份与清单不一致：\(package.fullPackageName)")
+            throw HDPIMMaterialError.invalid("Install material identity does not match manifest: \(package.fullPackageName)")
         }
         switch kind {
         case .full:
             guard delta == nil, full == selected else {
-                throw HDPIMMaterialError.invalid("全量材料包含冲突的差分选择：\(logicalPackageName)")
+                throw HDPIMMaterialError.invalid("Full material contains conflicting delta selection: \(logicalPackageName)")
             }
         case .delta:
             guard let delta, !delta.basePackageVersion.isEmpty, !delta.metadataFilePath.isEmpty,
                   selected == Payload(delta: delta), package.deltaPackages.contains(delta) else {
-                throw HDPIMMaterialError.invalid("差分材料缺少对应版本或元数据：\(logicalPackageName)")
+                throw HDPIMMaterialError.invalid("Delta material is missing corresponding version or metadata: \(logicalPackageName)")
             }
         }
         if let full, !Self.isLeafName(full.fileName) || full.path.isEmpty || full.downloadSize < 0 {
-            throw HDPIMMaterialError.invalid("全量来源无效：\(logicalPackageName)")
+            throw HDPIMMaterialError.invalid("Invalid full source: \(logicalPackageName)")
         }
     }
 
     func selectingFull() throws -> HDPIMPackageMaterial {
         guard let full else {
-            throw HDPIMMaterialError.invalid("旧差分目录未保存全量来源，请重新准备 \(logicalPackageName) 的全量材料")
+            throw HDPIMMaterialError.invalid("Previous delta directory did not save full source; please re-prepare full material for \(logicalPackageName)")
         }
         return HDPIMPackageMaterial(schemaVersion: schemaVersion, logicalPackageName: logicalPackageName,
                                     packageVersion: packageVersion, kind: .full, selected: full, full: full, delta: nil,
@@ -178,14 +178,14 @@ struct HDPIMPackageMaterial: Codable, Equatable {
               host.hasSuffix(".adobe.com") || host.hasSuffix(".adobe.io"),
               url.user == nil, url.password == nil,
               url.port == nil || url.port == 443 else {
-            throw HDPIMMaterialError.unavailable("\(logicalPackageName) 未保存可验证的 Adobe HTTPS 来源，请重新准备全量材料")
+            throw HDPIMMaterialError.unavailable("\(logicalPackageName) has no saved verifiable Adobe HTTPS source; please re-prepare full material")
         }
         return url
     }
 
     func jsonObject() throws -> [String: Any] {
         guard let object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(self)) as? [String: Any] else {
-            throw HDPIMMaterialError.invalid("无法保存安装材料身份")
+            throw HDPIMMaterialError.invalid("Failed to save install material identity")
         }
         return object
     }
@@ -210,8 +210,8 @@ enum HDPIMMaterialError: Error, LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalid(let reason): return "安装材料不匹配：\(reason)"
-        case .unavailable(let reason): return "无法准备安装材料：\(reason)"
+        case .invalid(let reason): return "Install material mismatch: \(reason)"
+        case .unavailable(let reason): return "Failed to prepare install material: \(reason)"
         }
     }
 }

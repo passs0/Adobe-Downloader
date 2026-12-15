@@ -239,7 +239,7 @@ class ApplicationJSONParser {
                 let data = try JSONSerialization.data(withJSONObject: material)
                 pkg.material = try JSONDecoder().decode(HDPIMPackageMaterial.self, from: data)
             } catch {
-                pkg.materialDecodingError = "材料描述解析失败：\(error.localizedDescription)"
+                pkg.materialDecodingError = "Failed to decode material descriptor: \(error.localizedDescription)"
             }
         }
 

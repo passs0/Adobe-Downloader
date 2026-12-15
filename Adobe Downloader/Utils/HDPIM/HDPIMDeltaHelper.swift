@@ -41,9 +41,9 @@ final class HDPIMDeltaHelper {
         try HDPIMOperationContext.checkCancellation()
         try commandEngine.validateBeforeExecution(prepared.commands)
         try await commandEngine.executeCommands(prepared.commands) { fraction in
-            progressHandler?(fraction, "正在增量更新 \(prepared.packageName)... \(Int(fraction * 100))%")
+            progressHandler?(fraction, "Applying delta update for \(prepared.packageName)... \(Int(fraction * 100))%")
         }
-        progressHandler?(1, "增量文件处理完成：\(prepared.packageName)")
+        progressHandler?(1, "Delta files processed: \(prepared.packageName)")
     }
 
     func execute(

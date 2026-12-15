@@ -111,7 +111,7 @@ struct ToolbarView: ToolbarContent {
             Button(action: { showDownloadManager.toggle() }) {
                 ToolbarDownloadButtonLabel(downloadTasksCount: downloadTasksCount)
             }
-            .help(downloadTasksCount > 0 ? AppLocalized("打开下载管理（\(downloadTasksCount) 个任务）") : AppLocalized("打开下载管理"))
+            .help(downloadTasksCount > 0 ? AppLocalized("Open Download Manager (\(downloadTasksCount) tasks)") : AppLocalized("打开下载管理"))
             
             Button(action: onRefresh) {
                 ToolbarRefreshButtonLabel(isRefreshing: isRefreshing)

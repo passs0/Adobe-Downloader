@@ -9,20 +9,20 @@ final class OperationExecutor {
 
         case .uninstallPath(let path):
             guard SecurityValidator.validatePath(path) else {
-                return .failure("路径验证失败: \(path)")
+                return .failure("Path validation failed: \(path)")
             }
             return removeItem(at: path)
 
         case .copyFile(let source, let destination):
             guard SecurityValidator.validatePath(source),
                   SecurityValidator.validatePath(destination) else {
-                return .failure("路径验证失败")
+                return .failure("Path validation failed")
             }
             return executeShellCommand("/bin/cp -R \"\(source)\" \"\(destination)\"")
 
         case .setPermissions(let path, let mode):
             guard SecurityValidator.validatePath(path) else {
-                return .failure("路径验证失败: \(path)")
+                return .failure("Path validation failed: \(path)")
             }
             return executeShellCommand("/bin/chmod \(mode) \"\(path)\"")
 
@@ -37,7 +37,7 @@ final class OperationExecutor {
             return .success(version)
 
         default:
-            return .failure("不支持的操作")
+            return .failure("Unsupported operation")
         }
     }
 
@@ -74,7 +74,7 @@ final class OperationExecutor {
                 return .failure(errorOutput.isEmpty ? "Unknown error" : errorOutput, exitCode: process.terminationStatus)
             }
         } catch {
-            return .failure("执行失败: \(error.localizedDescription)")
+            return .failure("Execution failed: \(error.localizedDescription)")
         }
     }
 
@@ -84,7 +84,7 @@ final class OperationExecutor {
             .trimmingCharacters(in: .init(charactersIn: "\"'"))
 
         guard !isProtectedRemovalRoot(cleanPath) else {
-            return .failure("禁止删除共享根目录: \(cleanPath)")
+            return .failure("Cannot delete shared root directory: \(cleanPath)")
         }
 
         guard FileManager.default.fileExists(atPath: cleanPath) else {
@@ -95,7 +95,7 @@ final class OperationExecutor {
             try FileManager.default.removeItem(atPath: cleanPath)
             return .success("Success")
         } catch {
-            return .failure("删除失败: \(error.localizedDescription)")
+            return .failure("Deletion failed: \(error.localizedDescription)")
         }
     }
 

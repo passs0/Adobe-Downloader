@@ -77,11 +77,11 @@ final class AAMDFileManager {
             for (source, destination) in moved.reversed() where !fileManager.fileExists(atPath: source.path) {
                 try? fileManager.moveItem(at: destination, to: source)
             }
-            print("[PDM] 下载材料备份未完成，恢复目录: \(directory.path)")
+            print("[PDM] Download material backup incomplete, recovery directory: \(directory.path)")
             throw error
         }
         writeFailed = false
-        print("[PDM] 已保留旧下载材料: \(directory.path)")
+        print("[PDM] Preserved previous download material: \(directory.path)")
         return directory
     }
 

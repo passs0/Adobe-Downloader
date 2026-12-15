@@ -14,7 +14,7 @@ final class HelperService: NSObject {
     }
 
     func run() {
-        logger.notice("Helper 服务启动")
+        logger.notice("Helper service started")
         ProcessInfo.processInfo.disableSuddenTermination()
         ProcessInfo.processInfo.disableAutomaticTermination("Helper is running")
         listener.resume()
@@ -24,10 +24,10 @@ final class HelperService: NSObject {
 
 extension HelperService: NSXPCListenerDelegate {
     func listener(_ listener: NSXPCListener, shouldAcceptNewConnection connection: NSXPCConnection) -> Bool {
-        logger.notice("收到 XPC 连接请求")
+        logger.notice("Received XPC connection request")
 
         guard SecurityValidator.validateClientConnection(connection) else {
-            logger.error("客户端验证失败")
+            logger.error("Client validation failed")
             return false
         }
 
@@ -38,13 +38,13 @@ extension HelperService: NSXPCListenerDelegate {
 
         connection.invalidationHandler = { [weak self, weak connection] in
             service.diagnostics.cancel()
-            self?.logger.notice("XPC 连接断开")
+            self?.logger.notice("XPC connection invalidated")
             if let connection { self?.removeConnection(connection) }
         }
 
         connection.interruptionHandler = { [weak self, weak connection] in
             service.diagnostics.cancel()
-            self?.logger.error("XPC 连接中断")
+            self?.logger.error("XPC connection interrupted")
             if let connection { self?.removeConnection(connection) }
         }
 
@@ -54,7 +54,7 @@ extension HelperService: NSXPCListenerDelegate {
         connectionsLock.unlock()
         connection.resume()
 
-        logger.notice("XPC 连接已建立，活动连接数: \(count)")
+        logger.notice("XPC connection established, active connections: \(count)")
         return true
     }
 
@@ -83,13 +83,13 @@ private final class HelperServiceImpl: NSObject, HelperXPCProtocol {
 
     func executeOperation(_ operationData: Data, withReply reply: @escaping (Data) -> Void) {
         guard let operation = try? JSONDecoder().decode(HelperOperation.self, from: operationData) else {
-            let result = HelperOperationResult.failure("无法解析操作")
+            let result = HelperOperationResult.failure("Unable to decode operation")
             let data = (try? JSONEncoder().encode(result)) ?? Data()
             reply(data)
             return
         }
 
-        logger.notice("执行操作: \(operation.description)")
+        logger.notice("Executing operation: \(operation.description)")
 
         let result: HelperOperationResult
         switch operation {
@@ -113,7 +113,7 @@ private final class HelperServiceImpl: NSObject, HelperXPCProtocol {
                 rememberOperation(id)
                 result = .success("Started", operationID: id)
             } catch {
-                result = .failure("启动失败: \(error.localizedDescription)")
+                result = .failure("Failed to start: \(error.localizedDescription)")
             }
 
         case .hdpimUninstall(let request, let userHome, let executablePath):
@@ -126,7 +126,7 @@ private final class HelperServiceImpl: NSObject, HelperXPCProtocol {
                 rememberOperation(id)
                 result = .success("Started", operationID: id)
             } catch {
-                result = .failure("启动失败: \(error.localizedDescription)")
+                result = .failure("Failed to start: \(error.localizedDescription)")
             }
 
         case .hdpimProgress(let id):

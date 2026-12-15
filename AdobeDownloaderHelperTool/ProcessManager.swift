@@ -35,7 +35,7 @@ final class ProcessManager {
             finishExitedOperation()
             guard running == nil else {
                 throw NSError(domain: "ProcessManager", code: 2, userInfo: [
-                    NSLocalizedDescriptionKey: "上一安装或卸载操作尚未完成收尾"
+                    NSLocalizedDescriptionKey: "Previous installation or uninstallation operation has not finished"
                 ])
             }
             let id = UUID()
@@ -107,11 +107,11 @@ final class ProcessManager {
 
     private func readOutput(_ handle: FileHandle) -> String {
         do { return String(decoding: try handle.readToEnd() ?? Data(), as: UTF8.self) }
-        catch { return "LOG|读取安装输出失败：\(error.localizedDescription)\n" }
+        catch { return "LOG|Failed to read install output: \(error.localizedDescription)\n" }
     }
 
     private func missingOperationProgress() -> HDPIMInstallProgress {
-        HDPIMInstallProgress(output: "ERROR|安装操作不存在或终态已过期，请核对安装状态后重试\n", isComplete: true, exitCode: 1)
+        HDPIMInstallProgress(output: "ERROR|Installation operation does not exist or terminal state has expired; please verify installation status and try again\n", isComplete: true, exitCode: 1)
     }
 
     private func createEnvironment(userHome: String, cancelFileURL: URL) -> [String: String] {
@@ -142,7 +142,7 @@ final class ProcessManager {
         }
 
         throw NSError(domain: "ProcessManager", code: 1, userInfo: [
-            NSLocalizedDescriptionKey: "无法定位主程序"
+            NSLocalizedDescriptionKey: "Unable to locate main application"
         ])
     }
 }

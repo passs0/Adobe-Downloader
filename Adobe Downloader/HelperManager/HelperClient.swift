@@ -84,7 +84,7 @@ final class HelperClient {
                     HelperOperationResult.self,
                     from: resultData
                 ) else {
-                    completion(.failure(.operationFailed("解析结果失败")))
+                    completion(.failure(.operationFailed("Failed to decode result")))
                     return
                 }
 
@@ -119,7 +119,7 @@ final class HelperClient {
                     HelperOperationResult.self,
                     from: resultData
                 ) else {
-                    continuation.resume(throwing: HelperError.operationFailed("解析结果失败"))
+                    continuation.resume(throwing: HelperError.operationFailed("Failed to decode result"))
                     return
                 }
 
@@ -145,7 +145,7 @@ final class HelperClient {
                 try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                     proxy.executeOperation(cancelData) { data in
                         guard let result = try? JSONDecoder().decode(HelperOperationResult.self, from: data), result.success else {
-                            continuation.resume(throwing: HelperError.operationFailed("发送安装取消请求失败"))
+                            continuation.resume(throwing: HelperError.operationFailed("Failed to send installation cancellation request"))
                             return
                         }
                         continuation.resume()
@@ -157,7 +157,7 @@ final class HelperClient {
                 if let progressRequest {
                     proxy.executeOperation(progressRequest) { data in
                         guard let result = try? JSONDecoder().decode(HelperOperationResult.self, from: data), result.success else {
-                            continuation.resume(throwing: HelperError.operationFailed("获取安装进度失败"))
+                            continuation.resume(throwing: HelperError.operationFailed("Failed to get installation progress"))
                             return
                         }
                         continuation.resume(returning: Data(result.output.utf8))
@@ -173,7 +173,7 @@ final class HelperClient {
                 HDPIMInstallProgress.self,
                 from: progressData
             ) else {
-                throw HelperError.operationFailed("解析进度失败")
+                throw HelperError.operationFailed("Failed to decode progress")
             }
 
             if !installProgress.output.isEmpty {

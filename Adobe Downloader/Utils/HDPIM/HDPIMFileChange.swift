@@ -17,7 +17,7 @@ struct HDPIMFileChange: Codable {
                 let sourceRoot = URL(fileURLWithPath: source).standardizedFileURL
                 guard let items = FileManager.default.enumerator(at: sourceRoot,
                                                                  includingPropertiesForKeys: [.isDirectoryKey, .isSymbolicLinkKey]) else {
-                    throw HDPIMMaterialError.invalid("无法预检目录：\(source)")
+                    throw HDPIMMaterialError.invalid("Failed to preflight directory: \(source)")
                 }
                 for case let item as URL in items {
                     let values = try item.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
@@ -63,7 +63,7 @@ struct HDPIMFileChange: Codable {
                 let parent = URL(fileURLWithPath: destination).deletingLastPathComponent()
                 for name in localeMap.values {
                     guard HDPIMPackageMaterial.isLeafName(name) else {
-                        throw HDPIMMaterialError.invalid("非法本地化目录名：\(name)")
+                        throw HDPIMMaterialError.invalid("Invalid localized directory name: \(name)")
                     }
                     changes.append(.init(path: parent.appendingPathComponent(name).path, kind: .contents))
                 }
@@ -77,7 +77,7 @@ struct HDPIMFileChange: Codable {
         // 此处消费已解析路径，也包括从归档枚举出的字面文件名。
         guard path.hasPrefix("/"), !path.contains("\0"),
               URL(fileURLWithPath: path).standardizedFileURL.path != "/" else {
-            throw HDPIMMaterialError.invalid("未正确解析的安装路径：\(path)")
+            throw HDPIMMaterialError.invalid("Unresolved install path: \(path)")
         }
     }
 }

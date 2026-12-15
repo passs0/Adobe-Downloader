@@ -784,12 +784,12 @@ struct PermissionSettingsView: View {
                 FullDiskAccessPermission.openSettings()
             }
         } message: {
-            Text(AppLocalized("1. 在系统设置中找到「Adobe Downloader」\n2. 勾选以授予全磁盘访问权限\n3. 返回此界面点击刷新按钮验证"))
+            Text(AppLocalized("1. Find \"Adobe Downloader\" in System Settings\n2. Toggle it on to grant Full Disk Access\n3. Return here and click the refresh button to verify"))
         }
         .alert(AppLocalized("Helper 权限说明"), isPresented: $showHelperPermissionGuide) {
             Button(AppLocalized("知道了"), role: .cancel) { }
         } message: {
-            Text(AppLocalized("Helper 的权限状态可通过右侧刷新按钮检测。\n\n如需访问受保护目录，Helper 会在执行操作时自动请求授权。"))
+            Text(AppLocalized("Helper's permission status can be checked via the refresh button on the right.\n\nIf access to protected directories is needed, Helper will automatically request authorization when performing operations."))
         }
     }
 
@@ -1351,7 +1351,7 @@ struct AutoDownloadRow: View {
 
     private var subtitleText: String {
         if viewModel.isAutomaticallyDownloadsUpdatesDisabled {
-            return AppLocalized("需先启用\"自动检查更新版本\"")
+            return AppLocalized("Requires \"Automatically check for updates\" to be enabled first")
         }
         return viewModel.automaticallyDownloadsUpdates
             ? AppLocalized("检测到新版本后自动下载")

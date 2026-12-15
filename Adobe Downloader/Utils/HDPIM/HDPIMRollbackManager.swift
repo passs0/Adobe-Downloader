@@ -66,7 +66,7 @@ class HDPIMRollbackManager {
         try? FileManager.default.createDirectory(at: snapshotRoot, withIntermediateDirectories: true)
         try? FileManager.default.createDirectory(at: snapshotDir, withIntermediateDirectories: true)
 
-        logHandler?("[Snapshot] 创建快照: \(sessionId)")
+        logHandler?("[Snapshot] Creating snapshot: \(sessionId)")
 
         let existingFiles = targetDirs.filter { FileManager.default.fileExists(atPath: $0.path) }
             .map { $0.path }
@@ -86,7 +86,7 @@ class HDPIMRollbackManager {
         try data.write(to: snapshotFile)
 
         currentSnapshot = snapshot
-        logHandler?("[Snapshot] 快照创建完成")
+        logHandler?("[Snapshot] Snapshot created")
     }
 
     func rollback(
@@ -97,33 +97,33 @@ class HDPIMRollbackManager {
             throw NSError(domain: "HDPIMRollback", code: -1, userInfo: [NSLocalizedDescriptionKey: "No snapshot available"])
         }
 
-        logHandler?("[Rollback] 开始回滚: \(snapshot.sessionId)")
+        logHandler?("[Rollback] Starting rollback: \(snapshot.sessionId)")
 
         for command in executedCommands.reversed() {
             do {
                 try await command.rollBack()
             } catch {
-                logHandler?("[Rollback] 命令回滚失败: \(command.commandName)")
+                logHandler?("[Rollback] Command rollback failed: \(command.commandName)")
             }
         }
 
         if backupManager.hasBackups {
             try await backupManager.restoreAll()
-            logHandler?("[Rollback] 文件恢复完成")
+            logHandler?("[Rollback] Files restored")
         }
 
-        logHandler?("[Rollback] 回滚完成")
+        logHandler?("[Rollback] Rollback complete")
     }
 
     func verify(logHandler: ((String) -> Void)? = nil) async -> Bool {
         guard let snapshot = currentSnapshot else { return false }
 
-        logHandler?("[Verify] 验证回滚结果")
+        logHandler?("[Verify] Verifying rollback result")
 
         var allRestored = true
         for filePath in snapshot.installedFiles {
             if !FileManager.default.fileExists(atPath: filePath) {
-                logHandler?("[Verify] 文件未恢复: \(filePath)")
+                logHandler?("[Verify] File not restored: \(filePath)")
                 allRestored = false
             }
         }
