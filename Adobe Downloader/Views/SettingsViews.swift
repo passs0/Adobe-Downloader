@@ -290,7 +290,7 @@ struct HelperView: View {
     }
 
     var body: some View {
-        HelperPlaygroundView(viewModel: playgroundViewModel)
+        HelperStatusSection()
             .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 }
@@ -658,7 +658,6 @@ private struct GeneralSettingsContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            PermissionSettingsView(viewModel: viewModel)
             DownloadSettingsView(viewModel: viewModel)
             CCSettingsView(viewModel: viewModel)
             UpdateSettingsView(viewModel: viewModel)

@@ -183,22 +183,8 @@ extension HelperManager {
     }
 
     func triggerTCCPrompt() async throws {
-        if isUsingAdminFallback {
-            return
-        }
-        let client = try getClient()
-        let operation = HelperOperation.triggerTCCPrompt
-
-        try await withCheckedThrowingContinuation { continuation in
-            client.execute(operation) { result in
-                switch result {
-                case .success:
-                    continuation.resume()
-                case .failure(let error):
-                    continuation.resume(throwing: error)
-                }
-            }
-        }
+        // No-op: avoid probing protected TCC paths.
+        return
     }
 }
 

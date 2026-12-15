@@ -533,13 +533,12 @@ enum CleanupOption: String, CaseIterable, Identifiable {
             .adobeLogs,
             .adobeGenuineService,
             .adobeKeychain,
-            .adobeHosts,
             .c4dRedGiant
         ]
     }
 
     static var defaultSelectedOptions: [CleanupOption] {
-        allCases.filter { $0 != .c4dRedGiant }
+        allCases.filter { $0 != .c4dRedGiant && $0 != .adobeKeychain }
     }
 
     var cleanupTargets: [CleanupTarget] {
