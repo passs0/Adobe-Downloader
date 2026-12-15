@@ -37,36 +37,17 @@ struct BeautifulSearchField: View {
 }
 
 struct FlatToggleStyle: ToggleStyle {
-    var onColor: Color = .blue
+    var onColor: Color = .accentColor
     var offColor: Color = .gray.opacity(0.3)
     var thumbColor: Color = .white
-    
+
     func makeBody(configuration: Configuration) -> some View {
-        HStack {
+        Toggle(isOn: configuration.$isOn) {
             configuration.label
-            
-            ZStack {
-                RoundedRectangle(cornerRadius: 16)
-                    .fill(configuration.isOn ? onColor : offColor)
-                    .frame(width: 50, height: 29)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16)
-                            .stroke(configuration.isOn ? onColor.opacity(0.2) : offColor.opacity(0.6), lineWidth: 1)
-                    )
-                
-                Circle()
-                    .fill(thumbColor)
-                    .shadow(color: Color.black.opacity(0.08), radius: 1, x: 0, y: 1)
-                    .frame(width: 24, height: 24)
-                    .offset(x: configuration.isOn ? 11 : -11)
-                    .animation(.spring(response: 0.35, dampingFraction: 0.7), value: configuration.isOn)
-            }
-            .onTapGesture {
-                withAnimation {
-                    configuration.isOn.toggle()
-                }
-            }
         }
+        .toggleStyle(.switch)
+        .controlSize(.small)
+        .tint(onColor)
     }
 }
 
@@ -103,10 +84,6 @@ struct ToolbarView: ToolbarContent {
             .disabled(isRefreshing)
         }
         
-        ToolbarItem(placement: .principal) {
-            ToolbarTitleView()
-        }
-        
         ToolbarItemGroup(placement: .primaryAction) {
             Button(action: { showDownloadManager.toggle() }) {
                 ToolbarDownloadButtonLabel(downloadTasksCount: downloadTasksCount)
@@ -131,90 +108,14 @@ private struct ToolbarAPIVersionPicker: View {
     @Binding var currentApiVersion: String
 
     var body: some View {
-        ToolbarSegmentedControl(
-            selection: $currentApiVersion,
-            items: [
-                .init(title: "v4", value: "4"),
-                .init(title: "v5", value: "5"),
-                .init(title: "v6", value: "6")
-            ]
-        )
+        Picker("API", selection: $currentApiVersion) {
+            Text("v4").tag("4")
+            Text("v5").tag("5")
+            Text("v6").tag("6")
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
         .fixedSize()
-    }
-}
-
-private struct ToolbarSegmentedControlItem {
-    let title: String
-    let value: String
-}
-
-private struct ToolbarSegmentedControl: NSViewRepresentable {
-    @Binding var selection: String
-    let items: [ToolbarSegmentedControlItem]
-
-    func makeNSView(context: Context) -> NSSegmentedControl {
-        let control = NSSegmentedControl(
-            labels: items.map(\.title),
-            trackingMode: .selectOne,
-            target: context.coordinator,
-            action: #selector(Coordinator.valueChanged(_:))
-        )
-        control.segmentStyle = .texturedRounded
-        control.controlSize = .small
-        control.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-
-        for index in items.indices {
-            control.setWidth(34, forSegment: index)
-        }
-
-        context.coordinator.items = items
-        return control
-    }
-
-    func updateNSView(_ nsView: NSSegmentedControl, context: Context) {
-        context.coordinator.selection = $selection
-        context.coordinator.items = items
-
-        if nsView.segmentCount != items.count {
-            nsView.segmentCount = items.count
-        }
-
-        let selectedIndex = items.firstIndex { $0.value == selection } ?? 0
-        for index in items.indices {
-            nsView.setLabel(items[index].title, forSegment: index)
-            nsView.setWidth(34, forSegment: index)
-            nsView.setSelected(index == selectedIndex, forSegment: index)
-        }
-    }
-
-    func makeCoordinator() -> Coordinator {
-        Coordinator(selection: $selection, items: items)
-    }
-
-    final class Coordinator: NSObject {
-        var selection: Binding<String>
-        var items: [ToolbarSegmentedControlItem]
-
-        init(selection: Binding<String>, items: [ToolbarSegmentedControlItem]) {
-            self.selection = selection
-            self.items = items
-        }
-
-        @objc func valueChanged(_ sender: NSSegmentedControl) {
-            let index = sender.selectedSegment
-            if items.indices.contains(index) {
-                selection.wrappedValue = items[index].value
-            }
-        }
-    }
-}
-
-private struct ToolbarTitleView: View {
-    var body: some View {
-        Text("Adobe Downloader")
-            .font(.headline)
-            .lineLimit(1)
-            .frame(minWidth: 180, maxWidth: 260)
     }
 }
 

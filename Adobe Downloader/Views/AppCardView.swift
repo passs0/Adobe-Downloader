@@ -562,16 +562,17 @@ struct AppCardView: View {
             alignment: .top
         )
         .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(isHovered ? Color(.controlBackgroundColor).opacity(0.15) : Color.clear)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(isHovered ? Color(nsColor: .controlBackgroundColor).opacity(0.55) : Color(nsColor: .controlBackgroundColor).opacity(0.28))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 16)
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(
-                    isHovered ? Color.accentColor.opacity(0.3) : Color.secondary.opacity(0.2),
-                    lineWidth: 1
+                    isHovered ? Color.accentColor.opacity(0.35) : Color(nsColor: .separatorColor).opacity(0.5),
+                    lineWidth: isHovered ? 1 : 0.5
                 )
         )
+        .shadow(color: Color.black.opacity(isHovered ? 0.08 : 0.02), radius: isHovered ? 8 : 2, x: 0, y: isHovered ? 3 : 1)
         .onHover { hovering in
             withAnimation(.easeInOut(duration: 0.15)) {
                 self.isHovered = hovering

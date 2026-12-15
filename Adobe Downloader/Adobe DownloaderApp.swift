@@ -89,7 +89,8 @@ struct Adobe_DownloaderApp: App {
             }
             .environment(\.locale, storage.interfaceLocale)
         }
-        .windowStyle(.hiddenTitleBar)
+        .windowStyle(.automatic)
+        .windowToolbarStyle(.unified(showsTitle: true))
         .windowResizabilityContentSize()
         .commands {
             CommandGroup(after: .appInfo) {

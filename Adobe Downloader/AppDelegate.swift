@@ -5,9 +5,8 @@ struct BlurView: NSViewRepresentable {
     func makeNSView(context: Context) -> NSVisualEffectView {
         let effectView = NSVisualEffectView()
         effectView.blendingMode = .behindWindow
-        effectView.material = .hudWindow
-        effectView.state = .active
-        effectView.isEmphasized = true
+        effectView.material = .windowBackground
+        effectView.state = .followsWindowActiveState
         return effectView
     }
 

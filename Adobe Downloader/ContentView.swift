@@ -42,6 +42,7 @@ struct ContentView: View {
             .animation(.easeInOut, value: networkManager.loadingState)
         }
         .background(Color(.clear))
+        .navigationTitle("Adobe Downloader")
         .sheet(isPresented: $showDownloadManager) {
             DownloadManagerView() 
         }
