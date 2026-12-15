@@ -12,6 +12,7 @@ enum HelperServiceState: Equatable {
     case registrationFailed
     case connectionFailed
     case legacyDetected
+    case adminFallback
 
     static var noFound: Self { .notRegistered }
     static var installed: Self { .enabled }
@@ -28,6 +29,7 @@ enum HelperServiceState: Equatable {
         case .registrationFailed: return AppLocalized("注册失败")
         case .connectionFailed: return AppLocalized("已授权，连接失败")
         case .legacyDetected: return AppLocalized("需要迁移旧版 Helper")
+        case .adminFallback: return "Administrator Prompt Fallback"
         }
     }
 
@@ -47,6 +49,8 @@ enum HelperServiceState: Equatable {
             return AppLocalized("后台运行已获授权，但 Helper 没有正常响应。请先重新连接；仍失败时可重新注册服务。")
         case .legacyDetected:
             return AppLocalized("检测到旧版系统服务。迁移会停止旧服务并备份旧文件，然后注册当前 App 内的 Helper。")
+        case .adminFallback:
+            return "Ad-hoc signed build: privileged operations will prompt for administrator authorization when needed instead of registering a background daemon."
         }
     }
 

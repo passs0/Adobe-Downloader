@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import ServiceManagement
 import os.log
 
@@ -20,7 +21,8 @@ final class HelperManager: ObservableObject {
     @Published private(set) var migrationReport = ""
     @Published private(set) var errorDetails = ""
 
-    var isInstalled: Bool { state == .enabled }
+    var isInstalled: Bool { state == .enabled || state == .adminFallback }
+    var isUsingAdminFallback: Bool { state == .adminFallback }
     var status: String { [state.guidance, errorDetails].filter { !$0.isEmpty }.joined(separator: "\n") }
 
     private init() {}
@@ -82,10 +84,20 @@ final class HelperManager: ObservableObject {
         case .requiresApproval:
             state = .requiresApproval
         case .notRegistered:
-            // 失败原因在用户返回系统设置或界面刷新时仍需可见。
-            state = lastError.map(classifyRegistrationError) ?? .notRegistered
+            if Self.isAdHocSigned() {
+                clearError()
+                state = .adminFallback
+            } else {
+                // Keep failure reason visible when returning from System Settings or refreshing.
+                state = lastError.map(classifyRegistrationError) ?? .notRegistered
+            }
         case .notFound:
-            state = lastError.map(classifyRegistrationError) ?? .notFound
+            if Self.isAdHocSigned() {
+                clearError()
+                state = .adminFallback
+            } else {
+                state = lastError.map(classifyRegistrationError) ?? .notFound
+            }
         @unknown default:
             state = .registrationFailed
         }
@@ -117,18 +129,29 @@ final class HelperManager: ObservableObject {
             openBackgroundSettings()
             return
         }
+        if Self.isAdHocSigned() {
+            clearError()
+            state = .adminFallback
+            return
+        }
         if service.status != .enabled {
             do {
                 try service.register()
             } catch {
+                let nsError = error as NSError
+                if Self.isOperationNotPermitted(nsError) || isServiceError(nsError, code: kSMErrorInvalidSignature) {
+                    clearError()
+                    state = .adminFallback
+                    return
+                }
                 record(error)
-                let failure = classifyRegistrationError(error as NSError)
+                let failure = classifyRegistrationError(nsError)
                 if service.status == .requiresApproval || failure == .requiresApproval {
                     state = .requiresApproval
                     openBackgroundSettings()
                     return
                 }
-                if !isServiceError(error as NSError, code: kSMErrorAlreadyRegistered) {
+                if !isServiceError(nsError, code: kSMErrorAlreadyRegistered) {
                     state = failure
                     throw error
                 }
@@ -222,6 +245,32 @@ final class HelperManager: ObservableObject {
             return .invalidBundle
         }
         return .registrationFailed
+    }
+
+    private static func isOperationNotPermitted(_ error: NSError) -> Bool {
+        error.domain == "SMAppServiceErrorDomain" && error.code == 1
+    }
+
+    private static func isAdHocSigned() -> Bool {
+        var selfCode: SecCode?
+        guard SecCodeCopySelf(SecCSFlags(), &selfCode) == errSecSuccess, let selfCode else {
+            return false
+        }
+        var staticCode: SecStaticCode?
+        guard SecCodeCopyStaticCode(selfCode, SecCSFlags(), &staticCode) == errSecSuccess, let staticCode else {
+            return false
+        }
+        var info: CFDictionary?
+        guard SecCodeCopySigningInformation(staticCode, SecCSFlags(rawValue: kSecCSSigningInformation), &info) == errSecSuccess,
+              let dict = info as? [String: Any] else {
+            return false
+        }
+        if let flags = dict[kSecCodeInfoFlags as String] as? UInt32,
+           (flags & SecCodeSignatureFlags.adhoc.rawValue) != 0 {
+            return true
+        }
+        let teamID = dict[kSecCodeInfoTeamIdentifier as String] as? String
+        return teamID == nil || teamID?.isEmpty == true
     }
 
     private func isServiceError(_ error: NSError, code: Int) -> Bool {
