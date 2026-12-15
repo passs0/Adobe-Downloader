@@ -20,8 +20,8 @@ private enum AboutViewConstants {
     static let formPadding: CGFloat = 8
 
     static let links: [(title: String, url: String)] = [
-        ("@X1a0He", "https://t.me/X1a0He_bot"),
-        ("Github: Adobe Downloader", "https://github.com/X1a0He/Adobe-Downloader"),
+        ("GitHub: passs0/Adobe-Downloader", "https://github.com/passs0/Adobe-Downloader"),
+        ("Upstream: X1a0He/Adobe-Downloader", "https://github.com/X1a0He/Adobe-Downloader"),
     ]
 }
 
@@ -333,7 +333,7 @@ struct AboutAppView: View {
                     VStack(spacing: 4) {
                         Text("Adobe Downloader \(appVersion)")
                             .font(.system(size: AboutViewConstants.titleFontSize, weight: .semibold))
-                        Text("By X1a0He.")
+                        Text("Maintained by passs0 · Upstream by X1a0He")
                             .font(.system(size: AboutViewConstants.subtitleFontSize))
                             .foregroundColor(.secondary)
                     }
@@ -351,7 +351,7 @@ struct AboutAppView: View {
                                 RoundedRectangle(cornerRadius: 5)
                                     .fill(Color.blue.opacity(0.14))
                                     .frame(width: 22, height: 22)
-                                Image(systemName: idx == 0 ? "paperplane.fill" : "link")
+                                Image(systemName: idx == 0 ? "chevron.left.forwardslash.chevron.right" : "arrow.triangle.branch")
                                     .font(.system(size: 11, weight: .medium))
                                     .foregroundColor(.blue)
                             }

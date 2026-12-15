@@ -11,16 +11,16 @@ struct BannerView: View {
                 HStack(spacing: 6) {
                     Image(systemName: "checkmark.seal")
                     Text(AppLocalized("Adobe Downloader 完全开源免费"))
-                    Link("GitHub", destination: URL(string: "https://github.com/X1a0He/Adobe-Downloader")!)
+                    Link("GitHub", destination: URL(string: "https://github.com/passs0/Adobe-Downloader")!)
                 }
                 
                 HStack(spacing: 6) {
                     Image(systemName: "seal")
                     Text(AppLocalized("开源免费"))
-                    Link("GitHub", destination: URL(string: "https://github.com/X1a0He/Adobe-Downloader")!)
+                    Link("GitHub", destination: URL(string: "https://github.com/passs0/Adobe-Downloader")!)
                 }
                 
-                Link("GitHub", destination: URL(string: "https://github.com/X1a0He/Adobe-Downloader")!)
+                Link("GitHub", destination: URL(string: "https://github.com/passs0/Adobe-Downloader")!)
             }
             .font(.system(size: 12, weight: .medium))
             .foregroundStyle(.secondary)
