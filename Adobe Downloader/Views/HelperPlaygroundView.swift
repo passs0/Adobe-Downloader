@@ -73,6 +73,10 @@ final class HelperPlaygroundViewModel: ObservableObject {
                         ? AppLocalized("用户已停止检查。") : manager.state.guidance)
                     continue
                 }
+                if preset == .launchctlPrint && manager.isUsingAdminFallback {
+                    logStore.finish(id, status: .passed, detail: "Not applicable in Administrator Prompt Fallback mode (no background launchd daemon is registered).")
+                    continue
+                }
                 await execute(preset.command, timeout: 15, id: id, preset: preset)
             }
             let entries = logStore.entries.filter { checkIDs.contains($0.id) }
