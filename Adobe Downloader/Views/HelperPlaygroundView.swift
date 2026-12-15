@@ -63,7 +63,7 @@ final class HelperPlaygroundViewModel: ObservableObject {
             defer { finishRun() }
             await HelperManager.shared.checkStatus()
             let manager = HelperManager.shared
-            let available = manager.state == .enabled && !manager.isBusy
+            let available = manager.isInstalled && !manager.isBusy
             logStore.finish(localID, status: available ? .passed : .failed, detail: manager.diagnostics)
             for preset in HelperPlaygroundPreset.allCases {
                 let id = logStore.begin(title: preset.title, command: preset.command)

@@ -13,7 +13,42 @@ final class HelperDiagnosticSession: @unchecked Sendable {
     deinit { connection?.invalidate() }
 
     func run(command: String, timeout: Double) async -> HelperOperationResult {
-        await withCheckedContinuation { continuation in
+        if await HelperManager.shared.isUsingAdminFallback {
+            let start = Date()
+            do {
+                let output = try await HelperManager.shared.executeShell(command)
+                let duration = Date().timeIntervalSince(start)
+                return HelperOperationResult(
+                    success: true,
+                    output: output,
+                    exitCode: 0,
+                    diagnostic: HelperDiagnosticResult(
+                        standardOutput: output,
+                        standardError: "",
+                        duration: duration,
+                        timedOut: false,
+                        cancelled: false,
+                        outputTruncated: false
+                    )
+                )
+            } catch {
+                let duration = Date().timeIntervalSince(start)
+                return HelperOperationResult(
+                    success: false,
+                    output: error.localizedDescription,
+                    exitCode: 1,
+                    diagnostic: HelperDiagnosticResult(
+                        standardOutput: "",
+                        standardError: error.localizedDescription,
+                        duration: duration,
+                        timedOut: false,
+                        cancelled: false,
+                        outputTruncated: false
+                    )
+                )
+            }
+        }
+        return await withCheckedContinuation { continuation in
             queue.async { [self] in
                 self.completion = { continuation.resume(returning: $0) }
                 guard !self.cancelRequested else {
