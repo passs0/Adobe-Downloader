@@ -1,0 +1,75 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v3.2.1)"
+        required: true
+        default: "v3.2.1"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          xcodebuild -version
+
+      - name: Resolve Swift Package dependencies
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project "Adobe Downloader.xcodeproj" \
+            -scheme "Adobe Downloader"
+
+      - name: Build Release app
+        run: |
+          xcodebuild \
+            -project "Adobe Downloader.xcodeproj" \
+            -scheme "Adobe Downloader" \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            DEVELOPMENT_TEAM="" \
+            SWIFT_OPTIMIZATION_LEVEL="-Osize" \
+            DEAD_CODE_STRIPPING=YES \
+            clean build
+
+      - name: Ad-hoc sign and package DMG
+        run: |
+          TAG="${{ github.ref_name }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="${{ inputs.tag }}"
+          fi
+          APP_PATH="build/Build/Products/Release/Adobe Downloader.app"
+          test -d "$APP_PATH"
+          codesign --force --deep --sign - "$APP_PATH"
+          mkdir -p dist/dmg_staging
+          cp -R "$APP_PATH" dist/dmg_staging/
+          ln -s /Applications dist/dmg_staging/Applications
+          hdiutil create \
+            -volname "Adobe Downloader" \
+            -srcfolder dist/dmg_staging \
+            -ov -format UDZO \
+            "dist/Adobe-Downloader-${TAG}.dmg"
+          echo "RELEASE_TAG=${TAG}" >> "$GITHUB_ENV"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: Adobe Downloader ${{ env.RELEASE_TAG }}
+          generate_release_notes: true
+          files: dist/Adobe-Downloader-*.dmg
