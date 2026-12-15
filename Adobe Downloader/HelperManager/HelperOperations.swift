@@ -205,6 +205,8 @@ extension HelperManager {
 private enum AdminPrivilegedRunner {
     private static let lock = NSLock()
     private static var activeCancelFileURL: URL?
+    private static var sessionDirURL: URL?
+    private static var workerPID: pid_t?
 
     static func shellQuoted(_ value: String) -> String {
         "'" + value.replacingOccurrences(of: "'", with: "'\"'\"'") + "'"
@@ -219,7 +221,91 @@ private enum AdminPrivilegedRunner {
         }
     }
 
-    static func runShell(_ command: String) async throws -> String {
+    private static func isWorkerAlive(_ pid: pid_t) -> Bool {
+        if kill(pid, 0) == 0 { return true }
+        return errno == EPERM
+    }
+
+    private static func activeSessionDir() -> URL? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let dir = sessionDirURL,
+              let pid = workerPID,
+              isWorkerAlive(pid),
+              FileManager.default.fileExists(atPath: dir.appendingPathComponent("ready").path) else {
+            return nil
+        }
+        return dir
+    }
+
+    private static func ensureSessionStarted() async throws -> URL {
+        if let existing = activeSessionDir() {
+            return existing
+        }
+
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+            .appendingPathComponent("adobe-downloader-root-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: dir,
+            withIntermediateDirectories: true,
+            attributes: [.posixPermissions: 0o700]
+        )
+
+        let workerURL = dir.appendingPathComponent("worker.sh")
+        let readyURL = dir.appendingPathComponent("ready")
+        let pidURL = dir.appendingPathComponent("worker.pid")
+        let appPID = ProcessInfo.processInfo.processIdentifier
+
+        let workerScript = """
+        #!/bin/sh
+        SESSION_DIR="$1"
+        APP_PID="$2"
+        echo $$ > "$SESSION_DIR/worker.pid"
+        /usr/bin/touch "$SESSION_DIR/ready"
+        while [ ! -f "$SESSION_DIR/stop" ] && /bin/kill -0 "$APP_PID" 2>/dev/null; do
+            for req in "$SESSION_DIR"/req-*.sh; do
+                [ -e "$req" ] || continue
+                base="${req%.sh}"
+                if [ ! -e "$base.lock" ]; then
+                    : > "$base.lock"
+                    /bin/sh "$req" > "$base.out" 2>&1
+                    echo $? > "$base.exit"
+                    /bin/rm -f "$req" "$base.lock"
+                fi
+            done
+            /bin/sleep 0.05
+        done
+        /bin/rm -rf "$SESSION_DIR"
+        """
+        try Data(workerScript.utf8).write(to: workerURL, options: .atomic)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: workerURL.path)
+
+        let launchCmd = "(/bin/sh \(shellQuoted(workerURL.path)) \(shellQuoted(dir.path)) \(appPID) >/dev/null 2>&1 &)"
+        do {
+            try await runAppleScriptAsAdmin(launchCmd)
+        } catch {
+            try? FileManager.default.removeItem(at: dir)
+            throw error
+        }
+
+        for _ in 0..<100 {
+            if FileManager.default.fileExists(atPath: readyURL.path),
+               let pidStr = try? String(contentsOf: pidURL, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines),
+               let pid = pid_t(pidStr) {
+                lock.lock()
+                sessionDirURL = dir
+                workerPID = pid
+                lock.unlock()
+                return dir
+            }
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+
+        try? FileManager.default.removeItem(at: dir)
+        throw HelperError.operationFailed("Timed out waiting for administrator session to start.")
+    }
+
+    private static func runAppleScriptAsAdmin(_ command: String) async throws {
         try await Task.detached(priority: .userInitiated) {
             let escaped = command
                 .replacingOccurrences(of: "\\", with: "\\\\")
@@ -229,15 +315,47 @@ private enum AdminPrivilegedRunner {
             guard let script = NSAppleScript(source: source) else {
                 throw HelperError.operationFailed("Failed to initialize administrator authorization script.")
             }
-            let result = script.executeAndReturnError(&errorInfo)
+            _ = script.executeAndReturnError(&errorInfo)
             if let errorInfo {
                 let message = (errorInfo[NSAppleScript.errorMessage] as? String)
                     ?? (errorInfo[NSAppleScript.errorBriefMessage] as? String)
                     ?? "Administrator authorization failed."
                 throw HelperError.operationFailed(message)
             }
-            return result.stringValue ?? ""
         }.value
+    }
+
+    static func runShell(_ command: String) async throws -> String {
+        let dir = try await ensureSessionStarted()
+        let id = UUID().uuidString
+        let base = dir.appendingPathComponent("req-\(id)")
+        let tmpURL = dir.appendingPathComponent("tmp-\(id).sh")
+        let reqURL = URL(fileURLWithPath: base.path + ".sh")
+        let outURL = URL(fileURLWithPath: base.path + ".out")
+        let exitURL = URL(fileURLWithPath: base.path + ".exit")
+
+        try Data((command + "\n").utf8).write(to: tmpURL, options: .atomic)
+        try FileManager.default.moveItem(at: tmpURL, to: reqURL)
+
+        defer {
+            try? FileManager.default.removeItem(at: outURL)
+            try? FileManager.default.removeItem(at: exitURL)
+            try? FileManager.default.removeItem(at: reqURL)
+        }
+
+        while true {
+            try Task.checkCancellation()
+            if FileManager.default.fileExists(atPath: exitURL.path),
+               let exitRaw = try? String(contentsOf: exitURL, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines),
+               let exitCode = Int32(exitRaw) {
+                let output = (try? String(contentsOf: outURL, encoding: .utf8)) ?? ""
+                if exitCode != 0 {
+                    throw HelperError.operationFailed(output.isEmpty ? "Command exited with code \(exitCode)" : output)
+                }
+                return output
+            }
+            try await Task.sleep(nanoseconds: 50_000_000)
+        }
     }
 
     static func runHeadlessHDPIM(
@@ -250,14 +368,16 @@ private enum AdminPrivilegedRunner {
             throw HelperError.operationFailed("Unable to locate Adobe Downloader executable.")
         }
 
-        let sessionDir = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
-            .appendingPathComponent("adobe-downloader-admin-\(UUID().uuidString)", isDirectory: true)
-        try FileManager.default.createDirectory(at: sessionDir, withIntermediateDirectories: true)
+        let dir = try await ensureSessionStarted()
+        let id = UUID().uuidString
+        let base = dir.appendingPathComponent("req-\(id)")
+        let tmpURL = dir.appendingPathComponent("tmp-\(id).sh")
+        let reqURL = URL(fileURLWithPath: base.path + ".sh")
+        let outURL = URL(fileURLWithPath: base.path + ".out")
+        let exitURL = URL(fileURLWithPath: base.path + ".exit")
+        let cancelURL = URL(fileURLWithPath: base.path + ".cancel")
 
-        let logURL = sessionDir.appendingPathComponent("output.log")
-        let exitURL = sessionDir.appendingPathComponent("exit.code")
-        let cancelURL = sessionDir.appendingPathComponent("cancel.flag")
-        FileManager.default.createFile(atPath: logURL.path, contents: Data())
+        FileManager.default.createFile(atPath: outURL.path, contents: Data())
 
         lock.lock()
         activeCancelFileURL = cancelURL
@@ -268,7 +388,10 @@ private enum AdminPrivilegedRunner {
                 activeCancelFileURL = nil
             }
             lock.unlock()
-            try? FileManager.default.removeItem(at: sessionDir)
+            try? FileManager.default.removeItem(at: outURL)
+            try? FileManager.default.removeItem(at: exitURL)
+            try? FileManager.default.removeItem(at: cancelURL)
+            try? FileManager.default.removeItem(at: reqURL)
         }
 
         let env = [
@@ -278,10 +401,9 @@ private enum AdminPrivilegedRunner {
         ].joined(separator: " ")
 
         let quotedArgs = arguments.map(shellQuoted).joined(separator: " ")
-        let runnerCmd = "\(env) \(shellQuoted(appExecutable)) \(quotedArgs) > \(shellQuoted(logURL.path)) 2>&1; echo $? > \(shellQuoted(exitURL.path))"
-        let launchCmd = "(\(runnerCmd)) >/dev/null 2>&1 &"
-
-        _ = try await runShell(launchCmd)
+        let scriptContent = "\(env) \(shellQuoted(appExecutable)) \(quotedArgs)\n"
+        try Data(scriptContent.utf8).write(to: tmpURL, options: .atomic)
+        try FileManager.default.moveItem(at: tmpURL, to: reqURL)
 
         var offset: UInt64 = 0
         var terminalOutput = ""
@@ -294,7 +416,7 @@ private enum AdminPrivilegedRunner {
                 cancellationSent = true
             }
 
-            if let handle = try? FileHandle(forReadingFrom: logURL) {
+            if let handle = try? FileHandle(forReadingFrom: outURL) {
                 defer { try? handle.close() }
                 try? handle.seek(toOffset: offset)
                 let data = (try? handle.readToEnd()) ?? Data()
@@ -315,10 +437,9 @@ private enum AdminPrivilegedRunner {
             if FileManager.default.fileExists(atPath: exitURL.path),
                let exitRaw = try? String(contentsOf: exitURL, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines),
                let exitCode = Int32(exitRaw) {
-                if !terminalOutput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    if terminalOutput.trimmingCharacters(in: .whitespacesAndNewlines) == "RESULT|SUCCESS" {
-                        committed = true
-                    }
+                let remaining = terminalOutput.trimmingCharacters(in: .whitespacesAndNewlines)
+                if remaining == "RESULT|SUCCESS" {
+                    committed = true
                 }
                 if exitCode != 0 {
                     throw HelperError.installationFailed("Process exited with code \(exitCode)")
