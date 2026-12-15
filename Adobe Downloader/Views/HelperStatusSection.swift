@@ -46,12 +46,14 @@ struct HelperStatusSection: View {
                         Button(AppLocalized("迁移旧版 Helper")) { showMigrationConfirmation = true }
                     } else if manager.state == .connectionFailed {
                         Button(AppLocalized("重新连接")) { Task { await manager.reconnect() } }
-                    } else if manager.state != .enabled && manager.state != .requiresApproval {
+                    } else if !manager.isInstalled && manager.state != .requiresApproval {
                         Button(AppLocalized("启用 Helper")) {
                             Task { do { try await manager.install() } catch { /* 状态和错误由 Manager 发布。 */ } }
                         }
                     }
-                    Button(AppLocalized("打开后台项目")) { manager.openBackgroundSettings() }
+                    if manager.state != .adminFallback {
+                        Button(AppLocalized("打开后台项目")) { manager.openBackgroundSettings() }
+                    }
                     if manager.state == .enabled || manager.state == .connectionFailed || manager.state == .registrationFailed {
                         Button(AppLocalized("重新注册服务")) { showRegistrationConfirmation = true }
                     }

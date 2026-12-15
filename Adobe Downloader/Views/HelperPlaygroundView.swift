@@ -117,6 +117,10 @@ final class HelperPlaygroundViewModel: ObservableObject {
     }
 
     private func execute(_ command: String, timeout: Double, id: UUID, preset: HelperPlaygroundPreset?) async {
+        if preset == .launchctlPrint && HelperManager.shared.isUsingAdminFallback {
+            logStore.finish(id, status: .passed, detail: "Not applicable in Administrator Prompt Fallback mode (no background launchd daemon is registered).")
+            return
+        }
         let session = HelperDiagnosticSession()
         self.session = session
         let result = await session.run(command: command, timeout: timeout)
