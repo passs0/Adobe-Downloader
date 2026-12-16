@@ -76,16 +76,6 @@ private struct AppIcon: View {
             }
         }
         .frame(width: AlertConstants.iconSize, height: AlertConstants.iconSize)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color.secondary.opacity(0.05))
-                .padding(-4)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(Color.secondary.opacity(0.1), lineWidth: 1)
-                .padding(-4)
-        )
     }
 }
 

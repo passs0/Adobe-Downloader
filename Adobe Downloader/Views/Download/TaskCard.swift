@@ -528,13 +528,6 @@ private struct CardHeaderView<Badge: View, Actions: View>: View {
                     .foregroundColor(.secondary.opacity(0.5))
             }
         }
-        .padding(4)
-        .background(.ultraThinMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .strokeBorder(.white.opacity(0.2), lineWidth: 0.5)
-        )
     }
 }
 

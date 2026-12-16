@@ -12,7 +12,6 @@ private enum AppCardConstants {
     static let cardIdealWidth: CGFloat = 220
     static let cardMinHeight: CGFloat = 220
     static let iconSize: CGFloat = 72
-    static let iconContainerSize: CGFloat = 88
     static let cornerRadius: CGFloat = 14
     static let buttonHeight: CGFloat = 30
     static let titleFontSize: CGFloat = 14
@@ -596,32 +595,26 @@ private struct CardIconView: View {
     @State private var opacity = 0.0
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 18)
-                .fill(Color.secondary.opacity(0.05))
-                .frame(width: AppCardConstants.iconContainerSize, height: AppCardConstants.iconContainerSize)
-
-            Group {
-                if let image = viewModel.iconImage {
-                    Image(nsImage: image)
-                        .resizable()
-                        .interpolation(.high)
-                        .scaledToFit()
-                        .opacity(opacity)
-                        .onAppear {
-                            withAnimation(.easeIn(duration: 0.3)) {
-                                opacity = 1.0
-                            }
+        Group {
+            if let image = viewModel.iconImage {
+                Image(nsImage: image)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+                    .opacity(opacity)
+                    .onAppear {
+                        withAnimation(.easeIn(duration: 0.3)) {
+                            opacity = 1.0
                         }
-                } else {
-                    Image(systemName: "app.fill")
-                        .resizable()
-                        .scaledToFit()
-                        .foregroundColor(.secondary.opacity(0.4))
-                }
+                    }
+            } else {
+                Image(systemName: "app.fill")
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundColor(.secondary.opacity(0.4))
             }
-            .frame(width: AppCardConstants.iconSize, height: AppCardConstants.iconSize)
         }
+        .frame(width: AppCardConstants.iconSize, height: AppCardConstants.iconSize)
         .onAppear(perform: viewModel.loadIcon)
     }
 }

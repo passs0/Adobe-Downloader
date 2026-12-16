@@ -1080,7 +1080,8 @@ class HDPIMInstallPipeline {
             context.setProperty("workflowType", "install")
             let repair = try PIMXParser(propertyTable: context).parseRepairCommands(pimxURL: repairURL, xmlData: repairXML)
             guard !repair.isEmpty else {
-                throw HDPIMMaterialError.invalid("Previous package Hook recovery material is empty: \(snapshot.packageName)")
+                // Some packages (e.g. CCX-Process-mul) only declare an UninstallCommand without any install/repair hook.
+                return PreviousPackageActions(uninstall: commands, repair: [])
             }
             try HDPIMRepairResources.validateStoredCommands(repair)
             _ = try HDPIMFileChange.from(repair)
