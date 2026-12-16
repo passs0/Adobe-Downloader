@@ -30,7 +30,7 @@ struct CleanConfigView: View {
         let version = ProcessInfo.processInfo.operatingSystemVersion
         let versionNumber = "\(version.majorVersion).\(version.minorVersion).\(version.patchVersion)"
         guard !Self.systemBuild.isEmpty else { return "macOS \(versionNumber)" }
-        return AppLocalized("macOS \(versionNumber)（版号 \(Self.systemBuild)）")
+        return "macOS \(versionNumber) (Build \(Self.systemBuild))"
     }
 
     private func getChipInfo() -> String {
@@ -133,7 +133,7 @@ struct CleanConfigView: View {
             if helperStatus == .installed {
                 PrivilegedHelperAdapter.shared.executeCommand("open -a Terminal \(scriptURL.path)") { output in
                     if output.starts(with: "Error") {
-                        alertMessage = AppLocalized("清空配置失败: \(output)")
+                        alertMessage = "Failed to reset configuration: \(output)"
                         showAlert = true
                     } else {
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
@@ -147,7 +147,7 @@ struct CleanConfigView: View {
                                         withApplicationAt: terminalURL,
                                            configuration: NSWorkspace.OpenConfiguration()) { _, error in
                     if let error = error {
-                        alertMessage = AppLocalized("打开终端失败: \(error.localizedDescription)")
+                        alertMessage = "Failed to open Terminal: \(error.localizedDescription)"
                         showAlert = true
                         return
                     }
@@ -159,7 +159,7 @@ struct CleanConfigView: View {
             }
 
         } catch {
-            alertMessage = AppLocalized("清空配置失败: \(error.localizedDescription)")
+            alertMessage = "Failed to reset configuration: \(error.localizedDescription)"
             showAlert = true
         }
     }

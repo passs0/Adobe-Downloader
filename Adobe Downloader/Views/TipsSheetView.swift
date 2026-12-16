@@ -83,7 +83,7 @@ struct TipsSheetView: View {
                     .disabled(networkManager.isFetchingProducts)
                     .padding(.leading, 5)
                     Spacer()
-                    Text(AppLocalized("当前架构: \(AppStatics.cpuArchitecture)"))
+                    Text("Current architecture: \(AppStatics.cpuArchitecture)")
                         .foregroundColor(.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)

@@ -1073,10 +1073,22 @@ class HDPIMInstallPipeline {
             }
             guard needsRepair else { return PreviousPackageActions(uninstall: commands, repair: []) }
             guard let repairPath = snapshot.repairPIMXPath, !repairPath.isEmpty else {
+                if !modifiersOnly {
+                    log("[HDPIM Pipeline] Warning: Previous package \(snapshot.packageName) is missing Hook recovery material; continuing full install without rollback hook")
+                    return PreviousPackageActions(uninstall: commands, repair: [])
+                }
                 throw HDPIMMaterialError.invalid("Previous package is missing Hook recovery material: \(snapshot.packageName)")
             }
             let repairURL = URL(fileURLWithPath: repairPath)
-            let repairXML = try HDPIMMaterialIntegrity.verifiedXML(repairURL, sha1: snapshot.repairPIMXHash, sha256: snapshot.repairPIMXHash256)
+            let repairXML: Data
+            do {
+                repairXML = try HDPIMMaterialIntegrity.verifiedXML(repairURL, sha1: snapshot.repairPIMXHash, sha256: snapshot.repairPIMXHash256)
+            } catch {
+                try HDPIMOperationContext.checkCancellation()
+                guard !modifiersOnly else { throw error }
+                log("[HDPIM Pipeline] Warning: Previous package \(snapshot.packageName) Hook recovery material could not be verified (\(error.localizedDescription)); continuing full install without rollback hook")
+                return PreviousPackageActions(uninstall: commands, repair: [])
+            }
             context.setProperty("workflowType", "install")
             let repair = try PIMXParser(propertyTable: context).parseRepairCommands(pimxURL: repairURL, xmlData: repairXML)
             guard !repair.isEmpty else {

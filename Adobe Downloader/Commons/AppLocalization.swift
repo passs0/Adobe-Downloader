@@ -2,33 +2,20 @@ import Foundation
 
 enum AppInterfaceLanguage: String, CaseIterable, Identifiable {
     case system
-    case simplifiedChinese = "zh-Hans"
     case english = "en"
 
     var id: String { rawValue }
 
-    var localizationIdentifier: String {
-        switch self {
-        case .system:
-            return Bundle.preferredLocalizations(
-                from: ["en", "zh-Hans"],
-                forPreferences: Locale.preferredLanguages
-            ).first ?? "en"
-        case .simplifiedChinese, .english:
-            return rawValue
-        }
-    }
+    var localizationIdentifier: String { "en" }
 
     var locale: Locale {
-        Locale(identifier: localizationIdentifier)
+        Locale(identifier: "en")
     }
 
     var title: String {
         switch self {
         case .system:
-            return AppLocalized("跟随系统")
-        case .simplifiedChinese:
-            return AppLocalized("简体中文")
+            return "System (English)"
         case .english:
             return "English"
         }
@@ -39,14 +26,8 @@ enum AppInterfaceLanguage: String, CaseIterable, Identifiable {
         return AppInterfaceLanguage(rawValue: storedValue) ?? .system
     }
 
-    var bundle: Bundle {
-        switch localizationIdentifier {
-        case "zh-Hans": return Self.chineseBundle
-        default: return Self.englishBundle
-        }
-    }
+    var bundle: Bundle { Self.englishBundle }
 
-    private static let chineseBundle = localizedBundle("zh-Hans")
     private static let englishBundle = localizedBundle("en")
 
     private static func localizedBundle(_ identifier: String) -> Bundle {
