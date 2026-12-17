@@ -575,14 +575,19 @@ private struct NavigationCustomDownloadLoadingView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding()
 
+            Divider()
+
             HStack {
                 Spacer()
-                Button(AppLocalized("取消")) {
+                Button("Cancel") {
                     onCancel()
                 }
-                .buttonStyle(BeautifulButtonStyle(baseColor: Color.gray.opacity(0.2)))
+                .buttonStyle(.bordered)
+                .keyboardShortcut(.cancelAction)
             }
-            .padding()
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(.bar)
         }
         .frame(
             minWidth: CustomDownloadPageConstants.minWidth,
@@ -660,23 +665,16 @@ private struct NavigationCustomDownloadErrorView: View {
 
                 HStack(spacing: 10) {
                     Button(action: onBack) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "chevron.left")
-                                .font(.system(size: 11))
-                            Text(AppLocalized("返回选择版本"))
-                        }
+                        Label("Back to Versions", systemImage: "chevron.left")
                     }
-                    .buttonStyle(BeautifulButtonStyle(baseColor: Color.gray.opacity(0.2)))
+                    .buttonStyle(.bordered)
+                    .keyboardShortcut(.cancelAction)
 
                     Button(action: onRetry) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "arrow.clockwise")
-                                .font(.system(size: 11))
-                            Text(AppLocalized("重试"))
-                        }
-                        .foregroundColor(.white)
+                        Label("Retry", systemImage: "arrow.clockwise")
                     }
-                    .buttonStyle(BeautifulButtonStyle(baseColor: Color.blue))
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
                 }
                 .padding(.top, 4)
             }

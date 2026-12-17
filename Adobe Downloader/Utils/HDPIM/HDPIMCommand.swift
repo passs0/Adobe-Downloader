@@ -392,6 +392,99 @@ enum HDPIMAppBundlePermissions {
         }
     }
 
+    /// Automatically cleans up stale rollback artifacts, terminates running processes inside
+    /// target `.app` bundles being fully reinstalled, and removes corrupt/partial bundles that
+    /// would otherwise block installation.
+    static func prepareAndCleanBlockingArtifacts(
+        for changes: [HDPIMFileChange],
+        fullInstallTargets: Set<String>,
+        log: (String) -> Void
+    ) {
+        var targetBundles: [String] = []
+        var seen = Set<String>()
+        for change in changes {
+            guard let bundlePath = enclosingAppBundlePath(for: change.path),
+                  seen.insert(bundlePath).inserted else {
+                continue
+            }
+            var info = stat()
+            if lstat(bundlePath, &info) == 0 {
+                targetBundles.append(bundlePath)
+            }
+        }
+
+        guard !targetBundles.isEmpty else { return }
+
+        // 1. Terminate any running processes executing from inside the target .app bundles
+        HDPIMConflictingProcessDetector.terminateProcessesInsideBundles(targetBundles, log: log)
+
+        let fm = FileManager.default
+        for bundlePath in targetBundles {
+            let bundleURL = URL(fileURLWithPath: bundlePath, isDirectory: true)
+
+            // 2. Recursively remove orphaned .adobe-rollback-* / .adobe-restore-* files inside the bundle
+            cleanupOrphanedArtifactsRecursively(in: bundleURL, log: log)
+
+            // 3. If this bundle is targeted by a full install or is corrupt (missing its Info.plist or main executable),
+            //    proactively remove the old bundle so MoveFile writes cleanly.
+            let isFullInstallTarget = fullInstallTargets.contains(bundlePath)
+            let isCorrupt = isAppBundleCorrupt(at: bundleURL)
+            if isFullInstallTarget || isCorrupt {
+                let reason = isCorrupt ? "corrupt or incomplete previous bundle" : "previous bundle before full install"
+                do {
+                    try fm.removeItem(at: bundleURL)
+                    log("[HDPIM Preflight] Removed \(reason): \(bundlePath)")
+                } catch {
+                    // Best-effort: if macOS App Management blocks removal, verifyWritableAppBundles will surface a clear error.
+                    log("[HDPIM Preflight] Could not pre-remove \(bundlePath): \(error.localizedDescription)")
+                }
+            }
+        }
+    }
+
+    private static func isAppBundleCorrupt(at bundleURL: URL) -> Bool {
+        let infoPlistURL = bundleURL.appendingPathComponent("Contents/Info.plist")
+        let macOSDirURL = bundleURL.appendingPathComponent("Contents/MacOS")
+        let fm = FileManager.default
+        if !fm.fileExists(atPath: infoPlistURL.path) {
+            return true
+        }
+        if let plist = NSDictionary(contentsOf: infoPlistURL),
+           let executable = plist["CFBundleExecutable"] as? String,
+           !executable.isEmpty {
+            let execURL = macOSDirURL.appendingPathComponent(executable)
+            if !fm.fileExists(atPath: execURL.path) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private static func cleanupOrphanedArtifactsRecursively(in directory: URL, log: (String) -> Void) {
+        let fm = FileManager.default
+        guard let deepEnumerator = fm.enumerator(at: directory, includingPropertiesForKeys: nil) else { return }
+        var removedCount = 0
+        var toRemove: [URL] = []
+        while let item = deepEnumerator.nextObject() as? URL {
+            let name = item.lastPathComponent
+            if name.hasPrefix(".adobe-rollback-") || name.hasPrefix(".adobe-restore-") {
+                toRemove.append(item)
+            }
+        }
+        for item in toRemove.reversed() {
+            do {
+                try fm.removeItem(at: item)
+                removedCount += 1
+            } catch {
+                // Stop spamming if TCC blocks deletions inside this bundle.
+                if isOperationNotPermitted(error) { break }
+            }
+        }
+        if removedCount > 0 {
+            log("[HDPIM Preflight] Cleaned up \(removedCount) orphaned rollback artifact(s) in \(directory.lastPathComponent)")
+        }
+    }
+
     private static func isAppBundleWriteBlocked(at bundlePath: String) -> Bool {
         let candidates = [
             "\(bundlePath)/Contents/Info.plist",

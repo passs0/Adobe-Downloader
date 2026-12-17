@@ -146,6 +146,20 @@ struct NavigationVersionPickerView: View {
                     }
                 )
                 .id(networkManager.catalogGeneration)
+
+                Divider()
+
+                HStack {
+                    Spacer()
+                    Button("Cancel") {
+                        dismiss()
+                    }
+                    .buttonStyle(.bordered)
+                    .keyboardShortcut(.cancelAction)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(.bar)
             }
             .frame(
                 minWidth: 520,
@@ -339,11 +353,6 @@ private struct VersionPickerHeaderView: View {
                 Spacer()
 
                 architectureMenu
-
-                Button(AppLocalized("取消")) {
-                    onDismiss()
-                }
-                .buttonStyle(BeautifulButtonStyle(baseColor: Color.gray.opacity(0.2)))
             }
         }
         .padding(.horizontal)

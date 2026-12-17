@@ -91,6 +91,33 @@ final class HDPIMConflictingProcessDetector {
         return remainingProcesses
     }
 
+    static func terminateProcessesInsideBundles(_ bundlePaths: [String], log: (String) -> Void) {
+        let prefixes = bundlePaths.map { path in
+            let standardized = URL(fileURLWithPath: path).standardizedFileURL.path
+            return standardized.hasSuffix("/") ? standardized : standardized + "/"
+        }
+        let currentPID = getpid()
+        for (pid, execPath) in listAllProcessPaths() where pid != currentPID {
+            guard prefixes.contains(where: { execPath.hasPrefix($0) }) else { continue }
+            log("[HDPIM Preflight] Stopping running process inside target bundle: \(URL(fileURLWithPath: execPath).lastPathComponent) (PID \(pid))")
+            if let app = NSRunningApplication(processIdentifier: pid) {
+                app.terminate()
+                usleep(200_000)
+                if !app.isTerminated {
+                    app.forceTerminate()
+                    usleep(100_000)
+                }
+            } else {
+                _ = Darwin.kill(pid, SIGTERM)
+                usleep(200_000)
+                if Darwin.kill(pid, 0) == 0 {
+                    _ = Darwin.kill(pid, SIGKILL)
+                    usleep(100_000)
+                }
+            }
+        }
+    }
+
     private static func listAllProcessPaths() -> [(pid_t, String)] {
         let count = proc_listallpids(nil, 0)
         guard count > 0 else { return [] }

@@ -1,9 +1,3 @@
-//
-//  Adobe Downloader
-//
-//  Created by X1a0He on 2024/11/18.
-//
-
 import SwiftUI
 
 struct TipsSheetView: View {
@@ -12,107 +6,107 @@ struct TipsSheetView: View {
     @EnvironmentObject private var networkManager: NetworkManager
     @Binding var showTipsSheet: Bool
     @Binding var showLanguagePicker: Bool
-    
+
     var body: some View {
         let _ = interfaceLanguage
-        VStack(spacing: 20) {
-            Text(AppLocalized("Adobe Downloader 已为你默认设定如下值"))
-                .font(.headline)
+        VStack(spacing: 0) {
+            VStack(spacing: 6) {
+                Text("Welcome to Adobe Downloader")
+                    .font(.title3.weight(.semibold))
+                Text("Default preferences have been configured for your Mac. You can change these anytime in Settings.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 22)
+            .padding(.bottom, 16)
 
-            VStack(spacing: 12) {
-                HStack {
-                    Toggle(AppLocalized("使用默认语言"), isOn: Binding(
-                        get: { storage.useDefaultLanguage },
-                        set: { storage.useDefaultLanguage = $0 }
-                    ))
-                    .padding(.leading, 5)
-                    Spacer()
-                    Text(getLanguageName(code: storage.defaultLanguage))
-                        .foregroundColor(.secondary)
-                    Button(AppLocalized("选择")) {
-                        showLanguagePicker = true
+            Form {
+                Section {
+                    HStack {
+                        Toggle("Use Default Language", isOn: Binding(
+                            get: { storage.useDefaultLanguage },
+                            set: { storage.useDefaultLanguage = $0 }
+                        ))
+                        Spacer()
+                        Text(getLanguageName(code: storage.defaultLanguage))
+                            .foregroundStyle(.secondary)
+                        Button("Choose…") {
+                            showLanguagePicker = true
+                        }
+                        .controlSize(.small)
                     }
-                    .padding(.trailing, 5)
-                }
 
-                Divider()
-
-                HStack {
-                    Toggle(AppLocalized("使用默认目录"), isOn: Binding(
-                        get: { storage.useDefaultDirectory },
-                        set: { storage.useDefaultDirectory = $0 }
-                    ))
-                    .padding(.leading, 5)
-                    Spacer()
-                    Text(formatPath(storage.defaultDirectory))
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    Button(AppLocalized("选择")) {
-                        selectDirectory()
+                    HStack {
+                        Toggle("Use Default Download Folder", isOn: Binding(
+                            get: { storage.useDefaultDirectory },
+                            set: { storage.useDefaultDirectory = $0 }
+                        ))
+                        Spacer()
+                        Text(formatPath(storage.defaultDirectory))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Button("Choose…") {
+                            selectDirectory()
+                        }
+                        .controlSize(.small)
                     }
-                    .padding(.trailing, 5)
-                }
 
-                Divider()
-
-                HStack {
-                    Toggle(AppLocalized("重新下载时需要确认"), isOn: Binding(
+                    Toggle("Ask Before Re-downloading Existing Files", isOn: Binding(
                         get: { storage.confirmRedownload },
-                        set: { 
+                        set: {
                             storage.confirmRedownload = $0
                             NotificationCenter.default.post(name: .storageDidChange, object: nil)
                         }
                     ))
-                    .padding(.leading, 5)
-                    Spacer()
-                }
 
-                Divider()
-
-                HStack {
-                    Toggle(AppLocalized("下载 Apple Silicon 架构"), isOn: Binding(
-                        get: { storage.downloadAppleSilicon },
-                        set: { newValue in
-                            storage.downloadAppleSilicon = newValue
-                            Task {
-                                await networkManager.fetchProducts()
+                    HStack {
+                        Toggle("Download Apple Silicon Builds", isOn: Binding(
+                            get: { storage.downloadAppleSilicon },
+                            set: { newValue in
+                                storage.downloadAppleSilicon = newValue
+                                Task {
+                                    await networkManager.fetchProducts()
+                                }
                             }
-                        }
-                    ))
-                    .disabled(networkManager.isFetchingProducts)
-                    .padding(.leading, 5)
-                    Spacer()
-                    Text("Current architecture: \(AppStatics.cpuArchitecture)")
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+                        ))
+                        .disabled(networkManager.isFetchingProducts)
+                        Spacer()
+                        Text(AppStatics.cpuArchitecture)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
-            .padding()
-            .background(Color(NSColor.controlBackgroundColor))
-            .cornerRadius(8)
+            .formStyle(.grouped)
+            .scrollDisabled(true)
 
-            Text(AppLocalized("你可以在设置中随时更改以上选项"))
-                .font(.headline)
+            Divider()
 
-            Button(AppLocalized("确定")) {
-                showTipsSheet = false
+            HStack {
+                Spacer()
+                Button("Continue") {
+                    showTipsSheet = false
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
             }
-            .buttonStyle(.borderedProminent)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
         }
-        .padding()
         .frame(width: 500)
     }
-    
+
     private func formatPath(_ path: String) -> String {
-        if path.isEmpty { return AppLocalized("未设置") }
+        if path.isEmpty { return "Not Set" }
         return URL(fileURLWithPath: path).lastPathComponent
     }
-    
+
     private func selectDirectory() {
         let panel = NSOpenPanel()
-        panel.title = AppLocalized("选择默认下载目录")
+        panel.title = "Choose Default Download Folder"
         panel.canCreateDirectories = true
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
@@ -122,8 +116,8 @@ struct TipsSheetView: View {
             storage.useDefaultDirectory = true
         }
     }
-    
+
     private func getLanguageName(code: String) -> String {
         AppStatics.supportedLanguages.first { $0.code == code }?.name ?? code
     }
-} 
+}

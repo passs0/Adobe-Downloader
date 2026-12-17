@@ -28,20 +28,15 @@ struct ContentView: View {
 
     var body: some View {
         let _ = interfaceLanguage
-        VStack(spacing: 0) {
-            BannerView()
-            
-            MainContentView(
-                loadingState: networkManager.loadingState,
-                filteredProducts: filteredProducts,
-                searchText: searchText,
-                onRetry: { networkManager.retryFetchData() },
-                onOpenDownloadManager: { showDownloadManager = true }
-            )
-            .background(Color(.clear))
-            .animation(.easeInOut, value: networkManager.loadingState)
-        }
+        MainContentView(
+            loadingState: networkManager.loadingState,
+            filteredProducts: filteredProducts,
+            searchText: searchText,
+            onRetry: { networkManager.retryFetchData() },
+            onOpenDownloadManager: { showDownloadManager = true }
+        )
         .background(Color(.clear))
+        .animation(.easeInOut(duration: 0.2), value: networkManager.loadingState)
         .navigationTitle("Adobe Downloader")
         .sheet(isPresented: $showDownloadManager) {
             DownloadManagerView() 
@@ -56,7 +51,7 @@ struct ContentView: View {
                 openSettings: openSettings
             )
         }
-        .searchable(text: $searchText, placement: .toolbar, prompt: AppLocalized("搜索应用或产品 ID"))
+        .searchable(text: $searchText, placement: .toolbar, prompt: "Search apps or product ID")
         .onChange(of: currentApiVersion) { newValue in
             refreshData()
         }

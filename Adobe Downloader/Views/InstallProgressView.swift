@@ -1211,73 +1211,115 @@ private struct InstallActionSection: View {
     let onRetry: (() -> Void)?
 
     @State private var copiedMessage: String?
+    @State private var isRecyclingBundle = false
+
+    private var blockedAppBundleURLs: [URL] {
+        guard data.isFailed else { return [] }
+        let haystack = [data.status, data.errorDetails ?? ""].joined(separator: "\n")
+        guard haystack.localizedCaseInsensitiveContains("App Management")
+            || haystack.localizedCaseInsensitiveContains("Operation not permitted") else {
+            return []
+        }
+        guard let regex = try? NSRegularExpression(pattern: "(/[A-Za-z0-9 ._+-]+(?:/[A-Za-z0-9 ._+-]+)*\\.app)") else {
+            return []
+        }
+        let matches = regex.matches(in: haystack, range: NSRange(haystack.startIndex..., in: haystack))
+        var seen = Set<String>()
+        var urls: [URL] = []
+        for match in matches {
+            guard let range = Range(match.range(at: 1), in: haystack) else { continue }
+            let path = String(haystack[range])
+            if seen.insert(path).inserted, FileManager.default.fileExists(atPath: path) {
+                urls.append(URL(fileURLWithPath: path))
+            }
+        }
+        return urls
+    }
 
     var body: some View {
         let _ = interfaceLanguage
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             if data.isFailed {
                 Button(action: copyErrorDetails) {
-                    Label(AppLocalized("复制错误"), systemImage: "doc.on.doc")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(.white)
+                    Label("Copy Error", systemImage: "doc.on.doc")
                 }
-                .buttonStyle(BeautifulButtonStyle(baseColor: .orange))
+                .buttonStyle(.bordered)
+                .controlSize(.small)
 
                 Button(action: copyLogs) {
-                    Label(AppLocalized("复制日志"), systemImage: "text.append")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(.white)
+                    Label("Copy Logs", systemImage: "text.append")
                 }
-                .buttonStyle(BeautifulButtonStyle(baseColor: .blue))
+                .buttonStyle(.bordered)
+                .controlSize(.small)
                 .disabled(data.logs.isEmpty)
 
-                if let onRetry = onRetry {
-                    Button(action: onRetry) {
-                        Label(AppLocalized("重试"), systemImage: "arrow.clockwise")
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundColor(.white)
+                if !blockedAppBundleURLs.isEmpty {
+                    Button(action: moveBlockedBundlesToTrash) {
+                        Label(isRecyclingBundle ? "Moving to Trash…" : "Move Blocking App to Trash", systemImage: "trash")
                     }
-                    .buttonStyle(BeautifulButtonStyle(baseColor: .blue))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(isRecyclingBundle)
+
+                    Button(action: { AppManagementPermission.openSettings() }) {
+                        Label("App Management…", systemImage: "lock.shield")
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                 }
 
-                Button(action: onCancel) {
-                    Label(AppLocalized("关闭"), systemImage: "xmark")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(.white)
+                if let copiedMessage {
+                    HStack(spacing: 4) {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                        Text(copiedMessage)
+                            .font(.caption)
+                            .foregroundStyle(.green)
+                    }
                 }
-                .buttonStyle(BeautifulButtonStyle(baseColor: .red))
+
+                Spacer()
+
+                Button("Close", action: onCancel)
+                    .buttonStyle(.bordered)
+                    .keyboardShortcut(.cancelAction)
+
+                if let onRetry {
+                    Button("Retry", action: onRetry)
+                        .buttonStyle(.borderedProminent)
+                        .keyboardShortcut(.defaultAction)
+                }
             } else if data.isCompleted {
-                Button(action: onCancel) {
-                    Label(AppLocalized("关闭"), systemImage: "xmark")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(.white)
-                }
-                .buttonStyle(BeautifulButtonStyle(baseColor: data.statusColor))
+                Spacer()
+
+                Button("Done", action: onCancel)
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
             } else {
-                Button(action: onCancel) {
-                    Label(data.isCancellationPending ? AppLocalized("正在取消…") : AppLocalized("取消"), systemImage: "xmark")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(.white)
-                }
-                .buttonStyle(BeautifulButtonStyle(baseColor: .red))
-                .disabled(data.isCancellationPending || InstallProgressTextParser.isRollbackStatus(data.status) ||
-                    data.logs.last.map { InstallProgressTextParser.isRollbackStatus($0) } == true)
+                Spacer()
+
+                Button(data.isCancellationPending ? "Canceling…" : "Cancel", action: onCancel)
+                    .buttonStyle(.bordered)
+                    .keyboardShortcut(.cancelAction)
+                    .disabled(data.isCancellationPending || InstallProgressTextParser.isRollbackStatus(data.status) ||
+                        data.logs.last.map { InstallProgressTextParser.isRollbackStatus($0) } == true)
             }
+        }
+    }
 
-            Spacer()
-
-            if let copiedMessage {
-                HStack(spacing: 6) {
-                    Image(systemName: "checkmark.circle.fill")
-                        .foregroundColor(.green)
-                    Text(copiedMessage)
-                        .font(.system(size: 11))
-                        .foregroundColor(.green)
+    private func moveBlockedBundlesToTrash() {
+        let urls = blockedAppBundleURLs
+        guard !urls.isEmpty else { return }
+        isRecyclingBundle = true
+        NSWorkspace.shared.recycle(urls) { _, error in
+            DispatchQueue.main.async {
+                isRecyclingBundle = false
+                if let error {
+                    copiedMessage = "Trash failed: \(error.localizedDescription)"
+                } else {
+                    copiedMessage = "Moved to Trash"
+                    onRetry?()
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 4)
-                .background(Color.green.opacity(0.1))
-                .cornerRadius(4)
             }
         }
     }

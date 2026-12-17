@@ -737,14 +737,11 @@ struct PermissionSettingsView: View {
                         tint: viewModel.fullDiskAccessGranted ? .green : .orange
                     )
 
-                    Button(action: { showAppPermissionGuide = true }) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "gearshape.fill").font(.system(size: 10))
-                            Text(AppLocalized("打开设置")).font(.system(size: 12))
-                        }
-                        .foregroundColor(.white)
+                    Button("Open Settings") {
+                        showAppPermissionGuide = true
                     }
-                    .buttonStyle(BeautifulButtonStyle(baseColor: Color.blue))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
 
                     PermissionRefreshButton {
                         viewModel.refreshAppFullDiskAccessStatus()
@@ -761,14 +758,11 @@ struct PermissionSettingsView: View {
                 icon: "app.badge.checkmark",
                 iconTint: .blue
             ) {
-                Button(action: { showAppManagementGuide = true }) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "gearshape.fill").font(.system(size: 10))
-                        Text(AppLocalized("打开设置")).font(.system(size: 12))
-                    }
-                    .foregroundColor(.white)
+                Button("Open Settings") {
+                    showAppManagementGuide = true
                 }
-                .buttonStyle(BeautifulButtonStyle(baseColor: Color.blue))
+                .buttonStyle(.bordered)
+                .controlSize(.small)
                 .fixedSize(horizontal: true, vertical: false)
             }
 
@@ -787,14 +781,11 @@ struct PermissionSettingsView: View {
                         tint: helperPermissionTint
                     )
 
-                    Button(action: { showHelperPermissionGuide = true }) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "gearshape.fill").font(.system(size: 10))
-                            Text(AppLocalized("打开设置")).font(.system(size: 12))
-                        }
-                        .foregroundColor(.white)
+                    Button("Open Settings") {
+                        showHelperPermissionGuide = true
                     }
-                    .buttonStyle(BeautifulButtonStyle(baseColor: Color.blue))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
 
                     PermissionRefreshButton(isLoading: viewModel.isCheckingHelperFullDiskAccess) {
                         viewModel.refreshHelperFullDiskAccessStatus()

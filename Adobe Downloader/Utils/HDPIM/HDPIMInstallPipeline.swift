@@ -302,6 +302,22 @@ class HDPIMInstallPipeline {
         }
         changes += HDPIMARPCompletion.targetPaths(for: productContexts).map { HDPIMFileChange(path: $0, kind: .contents) }
         changes.append(HDPIMFileChange(path: HDPIMRIBSHelper.storageDirectory.path, kind: .contents))
+        var fullInstallBundleTargets = Set<String>()
+        for prepared in preparedPackages {
+            if case .full = prepared.plan.mode, let extracted = prepared.extracted {
+                let pkgChanges = (try? HDPIMFileChange.from(extracted.validation.packageInfo.commands)) ?? []
+                for change in pkgChanges {
+                    if let bundlePath = HDPIMAppBundlePermissions.enclosingAppBundlePath(for: change.path) {
+                        fullInstallBundleTargets.insert(bundlePath)
+                    }
+                }
+            }
+        }
+        HDPIMAppBundlePermissions.prepareAndCleanBlockingArtifacts(
+            for: changes,
+            fullInstallTargets: fullInstallBundleTargets,
+            log: log
+        )
         try HDPIMAppBundlePermissions.verifyWritableAppBundles(for: changes)
         var lastBackupUpdate = -Double.infinity
         try await backup.capture(changes) { index, total, _ in

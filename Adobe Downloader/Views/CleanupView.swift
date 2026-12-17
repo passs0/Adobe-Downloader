@@ -569,23 +569,17 @@ struct CleanupView: View {
     private var actionBar: some View {
         HStack(spacing: 8) {
             Button(action: { viewModel.selectDefaultOptions() }) {
-                HStack(spacing: 4) {
-                    Image(systemName: "checkmark.square").font(.system(size: 10))
-                    Text(AppLocalized("全选")).font(.system(size: 12))
-                }
-                .foregroundColor(.white)
+                Label("Select All", systemImage: "checkmark.square")
             }
-            .buttonStyle(BeautifulButtonStyle(baseColor: Color.blue))
+            .buttonStyle(.bordered)
+            .controlSize(.small)
             .disabled(viewModel.isProcessing || viewModel.isPreparingPlan)
 
             Button(action: { viewModel.selectedOptions.removeAll() }) {
-                HStack(spacing: 4) {
-                    Image(systemName: "square").font(.system(size: 10))
-                    Text(AppLocalized("取消全选")).font(.system(size: 12))
-                }
-                .foregroundColor(.primary.opacity(0.85))
+                Label("Deselect All", systemImage: "square")
             }
-            .buttonStyle(BeautifulButtonStyle(baseColor: Color.secondary.opacity(0.2)))
+            .buttonStyle(.bordered)
+            .controlSize(.small)
             .disabled(viewModel.isProcessing || viewModel.isPreparingPlan)
 
             #if DEBUG
@@ -597,25 +591,22 @@ struct CleanupView: View {
                 }
             }) {
                 Text(viewModel.expandedOptions.count == CleanupOption.allCases.count
-                     ? AppLocalized("折叠全部") : AppLocalized("展开全部"))
-                    .font(.system(size: 12)).foregroundColor(.white)
+                     ? "Collapse All" : "Expand All")
             }
-            .buttonStyle(BeautifulButtonStyle(baseColor: Color.purple))
+            .buttonStyle(.bordered)
+            .controlSize(.small)
             .disabled(viewModel.isProcessing || viewModel.isPreparingPlan)
             #endif
 
             Spacer()
 
-            Button(action: { if !viewModel.selectedOptions.isEmpty { viewModel.showConfirmation = true } }) {
-                HStack(spacing: 4) {
-                    Image(systemName: "trash.fill").font(.system(size: 10))
-                    Text(AppLocalized("开始清理")).font(.system(size: 12, weight: .semibold))
-                }
-                .foregroundColor(.white)
+            Button(role: .destructive, action: { if !viewModel.selectedOptions.isEmpty { viewModel.showConfirmation = true } }) {
+                Label("Start Cleanup", systemImage: "trash")
             }
-            .buttonStyle(BeautifulButtonStyle(baseColor: Color.red))
+            .buttonStyle(.borderedProminent)
+            .tint(.red)
+            .controlSize(.regular)
             .disabled(viewModel.selectedOptions.isEmpty || viewModel.isProcessing || viewModel.isPreparingPlan)
-            .opacity(viewModel.selectedOptions.isEmpty || viewModel.isProcessing || viewModel.isPreparingPlan ? 0.5 : 1)
         }
     }
 }

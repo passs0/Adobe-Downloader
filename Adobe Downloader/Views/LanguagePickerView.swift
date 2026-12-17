@@ -66,16 +66,9 @@ struct LanguagePickerView: View {
         let _ = interfaceLanguage
         VStack(spacing: 0) {
             HStack {
-                Text(AppLocalized("选择安装语言"))
-                    .font(.system(size: 16, weight: .medium))
-                    .foregroundColor(.primary.opacity(0.9))
+                Text("Select Install Language")
+                    .font(.headline)
                 Spacer()
-                Button(AppLocalized("取消")) {
-                    dismiss()
-                }
-                .font(.system(size: 14))
-                .foregroundColor(.blue)
-                .buttonStyle(.plain)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
@@ -147,8 +140,21 @@ struct LanguagePickerView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .offset(y: -20)
             }
+            Divider()
+
+            HStack {
+                Spacer()
+                Button("Cancel") {
+                    dismiss()
+                }
+                .buttonStyle(.bordered)
+                .keyboardShortcut(.cancelAction)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(.bar)
         }
-        .frame(width: 320, height: 400)
+        .frame(width: 340, height: 440)
     }
 }
 

@@ -62,35 +62,44 @@ struct CustomSettingsView: View {
 
     var body: some View {
         let _ = interfaceLanguage
-        HStack(spacing: 0) {
-            SettingsSidebar(selectedTab: $selectedTab)
-                .frame(width: 200)
-                .background(
-                    Rectangle()
-                        .fill(.ultraThinMaterial)
-                        .overlay(
-                            Rectangle()
-                                .frame(width: 0.5)
-                                .foregroundColor(.secondary.opacity(0.15)),
-                            alignment: .trailing
-                        )
-                )
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                SettingsSidebar(selectedTab: $selectedTab)
+                    .frame(width: 200)
+                    .background(
+                        Rectangle()
+                            .fill(.ultraThinMaterial)
+                            .overlay(
+                                Rectangle()
+                                    .frame(width: 0.5)
+                                    .foregroundColor(.secondary.opacity(0.15)),
+                                alignment: .trailing
+                            )
+                    )
 
-            ScrollView(showsIndicators: false) {
-                content
-                    .padding(.top, 42)
-                    .padding(.leading, 24)
-                    .padding(.trailing, 24)
-                    .padding(.bottom, 24)
-                    .frame(maxWidth: .infinity, alignment: .top)
-                    .transition(.opacity.animation(.easeInOut(duration: 0.15)))
-                    .id(selectedTab)
+                ScrollView(showsIndicators: false) {
+                    content
+                        .padding(24)
+                        .frame(maxWidth: .infinity, alignment: .top)
+                        .transition(.opacity.animation(.easeInOut(duration: 0.15)))
+                        .id(selectedTab)
+                }
+                .background(Color(.windowBackgroundColor).opacity(0.3))
             }
-            .background(Color(.windowBackgroundColor).opacity(0.3))
-        }
-        .overlay(alignment: .topTrailing) {
-            SettingsCloseButton(onClose: { presentationMode.wrappedValue.dismiss() })
-                .padding(12)
+
+            Divider()
+
+            HStack {
+                Spacer()
+                Button("Done") {
+                    presentationMode.wrappedValue.dismiss()
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.cancelAction)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .background(.bar)
         }
         .frame(
             minWidth: 720,
@@ -196,29 +205,4 @@ private struct SettingsSidebarItem: View {
     }
 }
 
-private struct SettingsCloseButton: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
-    let onClose: () -> Void
-    @State private var isHovered = false
 
-    var body: some View {
-        let _ = interfaceLanguage
-        Button(action: onClose) {
-            Image(systemName: "xmark")
-                .font(.system(size: 10, weight: .bold))
-                .foregroundColor(.secondary)
-                .frame(width: 24, height: 24)
-                .background(
-                    Circle()
-                        .fill(isHovered ? Color.secondary.opacity(0.28) : Color.secondary.opacity(0.14))
-                )
-                .overlay(
-                    Circle().strokeBorder(Color.secondary.opacity(0.18), lineWidth: 0.5)
-                )
-        }
-        .buttonStyle(.plain)
-        .keyboardShortcut(.escape, modifiers: [])
-        .onHover { isHovered = $0 }
-        .help(AppLocalized("关闭"))
-    }
-}

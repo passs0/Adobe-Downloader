@@ -744,17 +744,13 @@ private struct DownloadActionButton: View {
     var body: some View {
         let _ = interfaceLanguage
         Button(action: { viewModel.showVersionPicker = true }) {
-            HStack(spacing: 4) {
-                Image(systemName: viewModel.downloadButtonIcon)
-                    .font(.system(size: 12))
-                Text(viewModel.downloadButtonTitle)
-                    .font(.system(size: AppCardConstants.buttonFontSize, weight: .semibold))
-            }
-            .foregroundColor(.white)
-            .frame(maxWidth: .infinity, minHeight: AppCardConstants.buttonHeight)
-            .contentShape(Rectangle())
+            Label(viewModel.downloadButtonTitle, systemImage: viewModel.downloadButtonIcon)
+                .font(.system(size: AppCardConstants.buttonFontSize, weight: .medium))
+                .frame(maxWidth: .infinity)
         }
-        .buttonStyle(BeautifulButtonStyle(baseColor: buttonColor))
+        .buttonStyle(.borderedProminent)
+        .tint(buttonColor)
+        .controlSize(.regular)
         .disabled(viewModel.isDownloading)
         .help(helpText)
     }

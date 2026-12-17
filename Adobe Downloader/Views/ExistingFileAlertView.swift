@@ -1,22 +1,4 @@
-//
-//  Adobe Downloader
-//
-//  Created by X1a0He.
-//
-
 import SwiftUI
-
-private enum AlertConstants {
-    static let iconSize: CGFloat = 64
-    static let warningIconSize: CGFloat = 24
-    static let warningIconOffset: CGFloat = 10
-    static let verticalSpacing: CGFloat = 20
-    static let buttonHeight: CGFloat = 24
-    static let buttonWidth: CGFloat = 260
-    static let buttonFontSize: CGFloat = 14
-    static let cornerRadius: CGFloat = 12
-    static let shadowRadius: CGFloat = 10
-}
 
 struct ExistingFileAlertView: View {
     @StorageValue(\.interfaceLanguage) private var interfaceLanguage
@@ -25,200 +7,89 @@ struct ExistingFileAlertView: View {
     let onRedownload: () -> Void
     let onCancel: () -> Void
     let iconImage: NSImage?
-    
+
     var body: some View {
         let _ = interfaceLanguage
-        VStack(spacing: AlertConstants.verticalSpacing) {
-            IconSection(iconImage: iconImage)
-            
-            Text(AppLocalized("安装程序已存在"))
-                .font(.headline)
-            
-            PathSection(path: path)
-            ButtonSection(
-                onUseExisting: onUseExisting,
-                onRedownload: onRedownload,
-                onCancel: onCancel
-            )
-        }
-        .padding()
-        .background(BackgroundView())
-    }
-}
+        VStack(spacing: 0) {
+            VStack(spacing: 14) {
+                ZStack(alignment: .bottomTrailing) {
+                    Group {
+                        if let iconImage {
+                            Image(nsImage: iconImage)
+                                .resizable()
+                                .interpolation(.high)
+                                .scaledToFit()
+                        } else {
+                            Image(systemName: "app.fill")
+                                .resizable()
+                                .scaledToFit()
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .frame(width: 56, height: 56)
 
-private struct IconSection: View {
-    let iconImage: NSImage?
-    
-    var body: some View {
-        ZStack(alignment: .bottomTrailing) {
-            AppIcon(iconImage: iconImage)
-            WarningIcon()
-        }
-        .padding(.bottom, 5)
-    }
-}
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .font(.system(size: 20))
+                        .foregroundStyle(.orange)
+                        .offset(x: 6, y: 4)
+                }
 
-private struct AppIcon: View {
-    let iconImage: NSImage?
-    
-    var body: some View {
-        Group {
-            if let iconImage = iconImage {
-                Image(nsImage: iconImage)
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
-            } else {
-                Image(systemName: "app.fill")
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundColor(.secondary)
-            }
-        }
-        .frame(width: AlertConstants.iconSize, height: AlertConstants.iconSize)
-    }
-}
+                VStack(spacing: 6) {
+                    Text("Installer Already Exists")
+                        .font(.headline)
 
-private struct WarningIcon: View {
-    var body: some View {
-        Image(systemName: "exclamationmark.triangle.fill")
-            .font(.system(size: AlertConstants.warningIconSize))
-            .foregroundColor(.orange)
-            .offset(x: AlertConstants.warningIconOffset, y: 4)
-    }
-}
+                    Text("An existing installer was found at the location below. You can install using the existing files or download a fresh copy.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
 
-private struct PathSection: View {
-    let path: URL
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(path.path)
-                    .font(.system(size: 13))
-                    .foregroundColor(.blue)
-                    .padding(8)
+                Button(action: { NSWorkspace.shared.activateFileViewerSelecting([path]) }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "folder")
+                            .foregroundStyle(.secondary)
+                        Text(path.path)
+                            .font(.system(size: 12, design: .monospaced))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .background(
-                        RoundedRectangle(cornerRadius: 6)
-                            .fill(Color.blue.opacity(0.05))
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .fill(Color(NSColor.controlBackgroundColor))
                     )
                     .overlay(
-                        RoundedRectangle(cornerRadius: 6)
-                            .stroke(Color.blue.opacity(0.1), lineWidth: 0.5)
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .strokeBorder(Color.secondary.opacity(0.2), lineWidth: 0.5)
                     )
-                    .onTapGesture {
-                        openInFinder(path)
-                    }
+                }
+                .buttonStyle(.plain)
+                .help("Reveal in Finder")
             }
-        }
-    }
-    
-    private func openInFinder(_ path: URL) {
-        NSWorkspace.shared.activateFileViewerSelecting([path])
-    }
-}
+            .padding(20)
 
-private struct ButtonSection: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
-    let onUseExisting: () -> Void
-    let onRedownload: () -> Void
-    let onCancel: () -> Void
-    
-    var body: some View {
-        let _ = interfaceLanguage
-        VStack(spacing: 12) {
-            ActionButton(
-                title: AppLocalized("使用现有程序"),
-                icon: "checkmark.circle",
-                color: .blue,
-                action: onUseExisting
-            )
-            
-            ActionButton(
-                title: AppLocalized("重新下载"),
-                icon: "arrow.down.circle",
-                color: .green,
-                action: onRedownload
-            )
-            
-            ActionButton(
-                title: AppLocalized("取消"),
-                icon: "xmark.circle",
-                color: .red,
-                action: onCancel,
-                isCancel: true
-            )
-        }
-    }
-}
+            Divider()
 
-private struct ActionButton: View {
-    let title: String
-    let icon: String
-    let color: Color
-    let action: () -> Void
-    var isCancel: Bool = false
-    
-    var body: some View {
-        Button(action: action) {
-            Label(title, systemImage: icon)
-                .frame(minWidth: 0, maxWidth: AlertConstants.buttonWidth)
-                .frame(height: AlertConstants.buttonHeight)
-                .font(.system(size: AlertConstants.buttonFontSize))
-                .foregroundColor(.white)
-        }
-        .buttonStyle(BeautifulButtonStyle(baseColor: color))
-        .if(isCancel) { view in
-            view.keyboardShortcut(.cancelAction)
-        }
-    }
-}
+            HStack(spacing: 10) {
+                Button("Cancel", action: onCancel)
+                    .buttonStyle(.bordered)
+                    .keyboardShortcut(.cancelAction)
 
-private struct BackgroundView: View {
-    var body: some View {
-        Color(NSColor.windowBackgroundColor)
-            .cornerRadius(AlertConstants.cornerRadius)
-            .shadow(radius: AlertConstants.shadowRadius)
-    }
-}
+                Spacer()
 
-extension View {
-    @ViewBuilder
-    fileprivate func `if`<Transform: View>(
-        _ condition: Bool,
-        transform: (Self) -> Transform
-    ) -> some View {
-        if condition {
-            transform(self)
-        } else {
-            self
-        }
-    }
-}
+                Button("Re-download", action: onRedownload)
+                    .buttonStyle(.bordered)
 
-struct ExistingFileAlertView_Previews: PreviewProvider {
-    static var previews: some View {
-        Group {
-            ExistingFileAlertView(
-                path: URL(fileURLWithPath: "/Users/username/Downloads/Adobe/Adobe Downloader PHSP_25.0-en_US-macuniversal"),
-                onUseExisting: {},
-                onRedownload: {},
-                onCancel: {},
-                iconImage: NSImage(named: "PHSP")
-            )
-            .background(Color.black.opacity(0.3))
-            .previewDisplayName("Light Mode")
-            
-            ExistingFileAlertView(
-                path: URL(fileURLWithPath: "/Users/username/Downloads/Adobe/Adobe Downloader PHSP_25.0-en_US-macuniversal"),
-                onUseExisting: {},
-                onRedownload: {},
-                onCancel: {},
-                iconImage: NSImage(named: "PHSP")
-            )
-            .background(Color.black.opacity(0.3))
-            .preferredColorScheme(.dark)
-            .previewDisplayName("Dark Mode")
+                Button("Use Existing", action: onUseExisting)
+                    .buttonStyle(.borderedProminent)
+                    .keyboardShortcut(.defaultAction)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
         }
+        .frame(width: 440)
     }
 }

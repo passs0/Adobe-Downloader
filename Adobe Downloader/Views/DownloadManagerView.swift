@@ -119,6 +119,23 @@ struct DownloadManagerView: View {
             } else {
                 taskList
             }
+
+            Divider()
+
+            HStack {
+                Text("\(networkManager.downloadTasks.count) total \(networkManager.downloadTasks.count == 1 ? "task" : "tasks")")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Done") {
+                    dismiss()
+                }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.cancelAction)
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .background(.bar)
         }
         .background(.ultraThinMaterial)
         .frame(
@@ -372,21 +389,15 @@ private struct DownloadManagerHeaderView: View {
                     action: onResumeAll
                 )
                 batchButton(
-                    label: AppLocalized("清除已完成"),
+                    label: "Clear Finished",
                     icon: "trash",
                     color: .red,
                     enabled: canClearFinished,
                     action: onClear
                 )
-
-                Button(action: onClose) {
-                    Image(systemName: "xmark")
-                }
-                .buttonStyle(GlassIconButtonStyle(tint: .secondary))
-                .help(AppLocalized("关闭"))
             }
             .padding(.horizontal, 18)
-            .padding(.vertical, 14)
+            .padding(.vertical, 12)
 
             Divider().opacity(0.5)
         }
@@ -395,16 +406,11 @@ private struct DownloadManagerHeaderView: View {
 
     private func batchButton(label: String, icon: String, color: Color, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(.system(size: 10, weight: .semibold))
-                Text(label)
-                    .font(.system(size: 11, weight: .medium))
-            }
-            .foregroundColor(.white)
+            Label(label, systemImage: icon)
         }
-        .buttonStyle(BeautifulButtonStyle(baseColor: color))
-        .opacity(enabled ? 1.0 : 0.4)
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .tint(color == .red ? .red : nil)
         .disabled(!enabled)
         .help(label)
     }
