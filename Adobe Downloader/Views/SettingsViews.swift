@@ -226,6 +226,15 @@ enum FullDiskAccessPermission {
     }
 }
 
+enum AppManagementPermission {
+    static func openSettings() {
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_SystemPolicyAppBundles") else {
+            return
+        }
+        NSWorkspace.shared.open(url)
+    }
+}
+
 struct X1a0HeCCInstallStatus {
     let isInstalled: Bool
     let hdBoxVersion: String
@@ -704,6 +713,7 @@ struct PermissionSettingsView: View {
     @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     @ObservedObject var viewModel: GeneralSettingsViewModel
     @State private var showAppPermissionGuide = false
+    @State private var showAppManagementGuide = false
     @State private var showHelperPermissionGuide = false
 
     var body: some View {
@@ -740,6 +750,25 @@ struct PermissionSettingsView: View {
                         viewModel.refreshAppFullDiskAccessStatus()
                     }
                 }
+                .fixedSize(horizontal: true, vertical: false)
+            }
+
+            SettingRowDivider()
+
+            SettingRow(
+                title: "App Management Permission",
+                subtitle: "Required by macOS to update or replace existing Adobe apps (such as CCXProcess.app)",
+                icon: "app.badge.checkmark",
+                iconTint: .blue
+            ) {
+                Button(action: { showAppManagementGuide = true }) {
+                    HStack(spacing: 4) {
+                        Image(systemName: "gearshape.fill").font(.system(size: 10))
+                        Text(AppLocalized("打开设置")).font(.system(size: 12))
+                    }
+                    .foregroundColor(.white)
+                }
+                .buttonStyle(BeautifulButtonStyle(baseColor: Color.blue))
                 .fixedSize(horizontal: true, vertical: false)
             }
 
@@ -784,6 +813,14 @@ struct PermissionSettingsView: View {
             }
         } message: {
             Text(AppLocalized("1. Find \"Adobe Downloader\" in System Settings\n2. Toggle it on to grant Full Disk Access\n3. Return here and click the refresh button to verify"))
+        }
+        .alert("Configure App Management", isPresented: $showAppManagementGuide) {
+            Button(AppLocalized("取消"), role: .cancel) { }
+            Button(AppLocalized("前往设置")) {
+                AppManagementPermission.openSettings()
+            }
+        } message: {
+            Text("1. Find \"Adobe Downloader\" in System Settings → Privacy & Security → App Management\n2. Toggle it on (if already listed after an app update, remove it with '-' and re-add Adobe Downloader)\n3. Relaunch Adobe Downloader and retry the installation")
         }
         .alert(AppLocalized("Helper 权限说明"), isPresented: $showHelperPermissionGuide) {
             Button(AppLocalized("知道了"), role: .cancel) { }

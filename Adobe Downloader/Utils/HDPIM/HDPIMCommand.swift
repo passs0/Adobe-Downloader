@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import Darwin
 
 protocol HDPIMCommand {
     var commandName: String { get }
@@ -120,12 +121,18 @@ enum HDPIMCommandExecutor {
 
     static func executeShellChecked(
         _ command: String,
+        targetPath: String? = nil,
         onError error: HDPIMCommandError = .moveFileFailed
     ) async throws {
         let result = try await executeShell(command)
         if result.hasPrefix("Error:") {
             print("[HDPIM] Shell command failed: \(command)")
             print("[HDPIM] Error output: \(result)")
+            if result.localizedCaseInsensitiveContains("Operation not permitted"),
+               let targetPath,
+               let bundlePath = HDPIMAppBundlePermissions.enclosingAppBundlePath(for: targetPath) {
+                throw HDPIMInstallError.appManagementPermissionRequired([bundlePath])
+            }
             throw error
         }
     }
@@ -258,6 +265,9 @@ class HDPIMCommandEngine {
             } catch {
                 heartbeatTask.cancel()
                 await heartbeatTask.value
+                if error is HDPIMInstallError {
+                    throw error
+                }
                 let cmdError = error as? HDPIMCommandError
 
                 if cmdError?.isFatal ?? true {
@@ -294,6 +304,7 @@ enum HDPIMInstallError: Error, LocalizedError {
     case cancelled
     case conflictingProcessDetected([String])
     case hostValidationFailed(String)
+    case appManagementPermissionRequired([String])
 
     var errorDescription: String? {
         switch self {
@@ -310,7 +321,97 @@ enum HDPIMInstallError: Error, LocalizedError {
             return String(format: AppLocalized("检测到冲突进程正在运行: %@，请关闭后重试"), processes.joined(separator: ", "))
         case .hostValidationFailed(let msg):
             return msg
+        case .appManagementPermissionRequired(let bundles):
+            let list = bundles.joined(separator: ", ")
+            return "macOS App Management permission is required to update or replace \(list). Open System Settings → Privacy & Security → App Management, enable Adobe Downloader (if already listed after an update, remove it with '-' and re-add it), relaunch Adobe Downloader, and retry."
         }
+    }
+}
+
+enum HDPIMAppBundlePermissions {
+    static func enclosingAppBundlePath(for path: String) -> String? {
+        let standardized = URL(fileURLWithPath: path).standardizedFileURL.path
+        let components = standardized.split(separator: "/", omittingEmptySubsequences: false)
+        var current = ""
+        for component in components {
+            if component.isEmpty {
+                if current.isEmpty { current = "/" }
+                continue
+            }
+            current = current == "/" ? "/\(component)" : "\(current)/\(component)"
+            if component.lowercased().hasSuffix(".app") {
+                return current
+            }
+        }
+        return nil
+    }
+
+    static func isOperationNotPermitted(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        if nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(EPERM) {
+            return true
+        }
+        if nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileWriteNoPermissionError {
+            if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? NSError,
+               underlying.domain == NSPOSIXErrorDomain && underlying.code == Int(EPERM) {
+                return true
+            }
+        }
+        if let underlying = nsError.userInfo[NSUnderlyingErrorKey] as? NSError,
+           isOperationNotPermitted(underlying) {
+            return true
+        }
+        return false
+    }
+
+    static func verifyWritableAppBundles(for changes: [HDPIMFileChange]) throws {
+        var existingBundles: [String] = []
+        var seen = Set<String>()
+        for change in changes {
+            guard let bundlePath = enclosingAppBundlePath(for: change.path),
+                  seen.insert(bundlePath).inserted else {
+                continue
+            }
+            var info = stat()
+            if lstat(bundlePath, &info) == 0 {
+                existingBundles.append(bundlePath)
+            }
+        }
+
+        guard !existingBundles.isEmpty else { return }
+
+        var blocked: [String] = []
+        for bundlePath in existingBundles {
+            if isAppBundleWriteBlocked(at: bundlePath) {
+                blocked.append(bundlePath)
+            }
+        }
+
+        if !blocked.isEmpty {
+            throw HDPIMInstallError.appManagementPermissionRequired(blocked)
+        }
+    }
+
+    private static func isAppBundleWriteBlocked(at bundlePath: String) -> Bool {
+        let candidates = [
+            "\(bundlePath)/Contents/Info.plist",
+            "\(bundlePath)/Contents",
+            bundlePath
+        ]
+
+        for candidate in candidates {
+            var info = stat()
+            guard lstat(candidate, &info) == 0 else { continue }
+            var times = [info.st_atimespec, info.st_mtimespec]
+            if utimensat(AT_FDCWD, candidate, &times, AT_SYMLINK_NOFOLLOW) != 0 && errno == EPERM {
+                return true
+            }
+            if lchflags(candidate, info.st_flags) != 0 && errno == EPERM {
+                return true
+            }
+            return false
+        }
+        return false
     }
 }
 

@@ -75,7 +75,12 @@ class HDPIMBackupManager {
 
     func restoreAll() async throws {
         var failures: [String] = []
+        var blockedBundles = Set<String>()
         for entry in snapshots.reversed() {
+            if let bundlePath = HDPIMAppBundlePermissions.enclosingAppBundlePath(for: entry.original),
+               blockedBundles.contains(bundlePath) {
+                continue
+            }
             let original = URL(fileURLWithPath: entry.original)
             do {
                 if entry.existed && entry.kind == .metadata {
@@ -90,9 +95,13 @@ class HDPIMBackupManager {
                         try FileManager.default.createDirectory(at: original, withIntermediateDirectories: true)
                     }
                     try copyMetadata(URL(fileURLWithPath: path), to: original)
+                } else if !entry.existed {
+                    if exists(entry.original) {
+                        try removeItemUnlockingIfNeeded(original)
+                    }
                 } else {
                     var replacement: URL?
-                    if entry.existed, let path = entry.backup {
+                    if let path = entry.backup {
                         let staging = original.deletingLastPathComponent().appendingPathComponent(".adobe-restore-\(UUID().uuidString)")
                         try FileManager.default.createDirectory(at: staging.deletingLastPathComponent(), withIntermediateDirectories: true)
                         try copy(URL(fileURLWithPath: path), to: staging, kind: .contents)
@@ -123,7 +132,14 @@ class HDPIMBackupManager {
                     }
                 }
             } catch {
-                failures.append("\(entry.original): \(error.localizedDescription)")
+                if HDPIMAppBundlePermissions.isOperationNotPermitted(error),
+                   let bundlePath = HDPIMAppBundlePermissions.enclosingAppBundlePath(for: entry.original) {
+                    if blockedBundles.insert(bundlePath).inserted {
+                        failures.append("\(bundlePath): Operation not permitted (macOS App Management permission required)")
+                    }
+                } else {
+                    failures.append("\(entry.original): \(error.localizedDescription)")
+                }
             }
         }
         try writeJournal(phase: failures.isEmpty ? "restored" : "restore-incomplete")

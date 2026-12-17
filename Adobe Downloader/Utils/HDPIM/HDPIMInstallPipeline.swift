@@ -302,6 +302,7 @@ class HDPIMInstallPipeline {
         }
         changes += HDPIMARPCompletion.targetPaths(for: productContexts).map { HDPIMFileChange(path: $0, kind: .contents) }
         changes.append(HDPIMFileChange(path: HDPIMRIBSHelper.storageDirectory.path, kind: .contents))
+        try HDPIMAppBundlePermissions.verifyWritableAppBundles(for: changes)
         var lastBackupUpdate = -Double.infinity
         try await backup.capture(changes) { index, total, _ in
             let now = ProcessInfo.processInfo.systemUptime

@@ -28,10 +28,18 @@ private func removeItemIfExists(at path: String) async throws {
             try FileManager.default.removeItem(atPath: path)
         } catch {
             print("[HDPIM] FileManager.removeItem failed: \(path), error: \(error.localizedDescription)")
+            if HDPIMAppBundlePermissions.isOperationNotPermitted(error),
+               let bundlePath = HDPIMAppBundlePermissions.enclosingAppBundlePath(for: path) {
+                throw HDPIMInstallError.appManagementPermissionRequired([bundlePath])
+            }
             guard shouldFallbackToShell(error) else {
                 throw error
             }
-            try await HDPIMCommandExecutor.executeShellChecked("/bin/rm -rf -- \(shellQuoted(path))", onError: .moveFileFailed)
+            try await HDPIMCommandExecutor.executeShellChecked(
+                "/bin/rm -rf -- \(shellQuoted(path))",
+                targetPath: path,
+                onError: .moveFileFailed
+            )
         }
     }
 }
@@ -141,10 +149,18 @@ private func copyItemReplacing(source: String, target: String) async throws {
         try FileManager.default.copyItem(atPath: source, toPath: target)
     } catch {
         print("[HDPIM] FileManager.copyItem failed: \(source) -> \(target), error: \(error.localizedDescription)")
+        if HDPIMAppBundlePermissions.isOperationNotPermitted(error),
+           let bundlePath = HDPIMAppBundlePermissions.enclosingAppBundlePath(for: target) {
+            throw HDPIMInstallError.appManagementPermissionRequired([bundlePath])
+        }
         guard shouldFallbackToShell(error) else {
             throw error
         }
-        try await HDPIMCommandExecutor.executeShellChecked("/usr/bin/ditto \(shellQuoted(source)) \(shellQuoted(target))", onError: .copyFileFailed)
+        try await HDPIMCommandExecutor.executeShellChecked(
+            "/usr/bin/ditto \(shellQuoted(source)) \(shellQuoted(target))",
+            targetPath: target,
+            onError: .copyFileFailed
+        )
     }
 }
 
@@ -156,10 +172,18 @@ private func moveItemReplacing(source: String, target: String) async throws {
         try FileManager.default.moveItem(atPath: source, toPath: target)
     } catch {
         print("[HDPIM] FileManager.moveItem failed: \(source) -> \(target), error: \(error.localizedDescription)")
+        if HDPIMAppBundlePermissions.isOperationNotPermitted(error),
+           let bundlePath = HDPIMAppBundlePermissions.enclosingAppBundlePath(for: target) {
+            throw HDPIMInstallError.appManagementPermissionRequired([bundlePath])
+        }
         guard shouldFallbackToShell(error) else {
             throw error
         }
-        try await HDPIMCommandExecutor.executeShellChecked("/bin/mv -f \(shellQuoted(source)) \(shellQuoted(target))", onError: .moveFileFailed)
+        try await HDPIMCommandExecutor.executeShellChecked(
+            "/bin/mv -f \(shellQuoted(source)) \(shellQuoted(target))",
+            targetPath: target,
+            onError: .moveFileFailed
+        )
     }
 }
 
