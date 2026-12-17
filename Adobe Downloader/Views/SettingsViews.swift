@@ -5,7 +5,6 @@
 //
 
 import SwiftUI
-import Sparkle
 import Combine
 
 
@@ -293,8 +292,7 @@ struct ExternalLinkView: View {
 struct HelperView: View {
     @ObservedObject var playgroundViewModel: HelperPlaygroundViewModel
 
-    init(updater: SPUUpdater, playgroundViewModel: HelperPlaygroundViewModel) {
-        _ = updater
+    init(playgroundViewModel: HelperPlaygroundViewModel) {
         self.playgroundViewModel = playgroundViewModel
     }
 
@@ -547,12 +545,10 @@ final class GeneralSettingsViewModel: ObservableObject {
     }
 
     @Published var automaticallyChecksForUpdates: Bool
-    @Published var automaticallyDownloadsUpdates: Bool
 
     @Published var isCancelled = false
 
     private var cancellables = Set<AnyCancellable>()
-    let updater: SPUUpdater
 
     enum HelperConnectionStatus {
         case connected
@@ -560,10 +556,8 @@ final class GeneralSettingsViewModel: ObservableObject {
         case disconnected
     }
 
-    init(updater: SPUUpdater) {
-        self.updater = updater
-        self.automaticallyChecksForUpdates = updater.automaticallyChecksForUpdates
-        self.automaticallyDownloadsUpdates = updater.automaticallyDownloadsUpdates
+    init() {
+        self.automaticallyChecksForUpdates = AppUpdateChecker.shared.automaticallyChecksForUpdates
         self.downloadAppleSilicon = StorageData.shared.downloadAppleSilicon
 
         self.helperConnectionStatus = .connecting
@@ -596,16 +590,7 @@ final class GeneralSettingsViewModel: ObservableObject {
 
     func updateAutomaticallyChecksForUpdates(_ newValue: Bool) {
         automaticallyChecksForUpdates = newValue
-        updater.automaticallyChecksForUpdates = newValue
-    }
-
-    func updateAutomaticallyDownloadsUpdates(_ newValue: Bool) {
-        automaticallyDownloadsUpdates = newValue
-        updater.automaticallyDownloadsUpdates = newValue
-    }
-
-    var isAutomaticallyDownloadsUpdatesDisabled: Bool {
-        !automaticallyChecksForUpdates
+        AppUpdateChecker.shared.automaticallyChecksForUpdates = newValue
     }
 
     func cancelDownload() {
@@ -639,15 +624,11 @@ final class GeneralSettingsViewModel: ObservableObject {
 }
 
 struct GeneralSettingsView: View {
-    @StateObject private var viewModel: GeneralSettingsViewModel
+    @StateObject private var viewModel = GeneralSettingsViewModel()
     @State private var showHelperAlert = false
     @State private var helperAlertMessage = ""
     @State private var helperAlertSuccess = false
     @EnvironmentObject private var networkManager: NetworkManager
-
-    init(updater: SPUUpdater) {
-        _viewModel = StateObject(wrappedValue: GeneralSettingsViewModel(updater: updater))
-    }
 
     var body: some View {
         GeneralSettingsContent(
@@ -1037,7 +1018,7 @@ struct UpdateSettingsView: View {
         let _ = interfaceLanguage
         SettingSection(
             AppLocalized("更新设置"),
-            footer: AppLocalized("通过 Sparkle 自动检查并更新到最新版本")
+            footer: "Checks GitHub Releases for the latest version"
         ) {
             SettingRow(
                 title: AppLocalized("当前版本"),
@@ -1053,34 +1034,7 @@ struct UpdateSettingsView: View {
             }
             SettingRowDivider()
             AutoUpdateRow(viewModel: viewModel)
-            SettingRowDivider()
-            AutoDownloadRow(viewModel: viewModel)
         }
-    }
-}
-
-private class PreviewUpdater: SPUUpdater {
-    init() {
-        let hostBundle = Bundle.main
-        let applicationBundle = Bundle.main
-        let userDriver = SPUStandardUserDriver(hostBundle: hostBundle, delegate: nil)
-
-        super.init(
-            hostBundle: hostBundle,
-            applicationBundle: applicationBundle,
-            userDriver: userDriver,
-            delegate: nil
-        )
-    }
-
-    override var automaticallyChecksForUpdates: Bool {
-        get { true }
-        set { }
-    }
-
-    override var automaticallyDownloadsUpdates: Bool {
-        get { true }
-        set { }
     }
 }
 
@@ -1338,7 +1292,7 @@ struct AutoUpdateRow: View {
             iconTint: .blue
         ) {
             HStack(spacing: 8) {
-                CheckForUpdatesView(updater: viewModel.updater)
+                CheckForUpdatesView()
                     .buttonStyle(BeautifulButtonStyle(baseColor: Color.blue))
                     .foregroundColor(.white)
                 Toggle("", isOn: Binding(
@@ -1350,39 +1304,6 @@ struct AutoUpdateRow: View {
                 .labelsHidden()
             }
         }
-    }
-}
-
-struct AutoDownloadRow: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
-    @ObservedObject var viewModel: GeneralSettingsViewModel
-
-    var body: some View {
-        let _ = interfaceLanguage
-        SettingRow(
-            title: AppLocalized("自动下载最新版本"),
-            subtitle: subtitleText,
-            icon: "arrow.down.circle.fill",
-            iconTint: viewModel.isAutomaticallyDownloadsUpdatesDisabled ? .secondary : .blue
-        ) {
-            Toggle("", isOn: Binding(
-                get: { viewModel.automaticallyDownloadsUpdates },
-                set: { viewModel.updateAutomaticallyDownloadsUpdates($0) }
-            ))
-            .toggleStyle(SwitchToggleStyle(tint: .green))
-            .controlSize(.small)
-            .labelsHidden()
-            .disabled(viewModel.isAutomaticallyDownloadsUpdatesDisabled)
-        }
-    }
-
-    private var subtitleText: String {
-        if viewModel.isAutomaticallyDownloadsUpdatesDisabled {
-            return AppLocalized("Requires \"Automatically check for updates\" to be enabled first")
-        }
-        return viewModel.automaticallyDownloadsUpdates
-            ? AppLocalized("检测到新版本后自动下载")
-            : AppLocalized("需手动点击更新按钮进行下载")
     }
 }
 

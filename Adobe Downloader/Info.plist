@@ -9,9 +9,5 @@
 		<key>com.x1a0he.macOS.Adobe-Downloader.helper</key>
 		<string>identifier "com.x1a0he.macOS.Adobe-Downloader.helper" and anchor apple generic and certificate leaf[subject.OU] = "$(DEVELOPMENT_TEAM)"</string>
 	</dict>
-	<key>SUFeedURL</key>
-	<string>https://raw.githubusercontent.com/passs0/Adobe-Downloader/refs/heads/main/appcast.xml</string>
-	<key>SUPublicEDKey</key>
-	<string>gYylad3ybfiyK5ZTS3xRrw+3c/8063mpXdQnPpMB86Q=</string>
 </dict>
 </plist>

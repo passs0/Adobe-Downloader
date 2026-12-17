@@ -1,5 +1,4 @@
 import SwiftUI
-import Sparkle
 
 @main
 struct Adobe_DownloaderApp: App {
@@ -9,7 +8,6 @@ struct Adobe_DownloaderApp: App {
     @State private var showSettingsView = false
 
     @StateObject private var storage = StorageData.shared
-    private let updaterController: SPUStandardUpdaterController
 
     init() {
         let storage = StorageData.shared
@@ -19,11 +17,6 @@ struct Adobe_DownloaderApp: App {
         globalNetworkService = NewNetworkService()
         globalNetworkManager = NetworkManager()
         globalNewDownloadUtils = NewDownloadUtils()
-        updaterController = SPUStandardUpdaterController(
-            startingUpdater: true,
-            updaterDelegate: nil,
-            userDriverDelegate: nil
-        )
         
         if storage.installedHelperBuild == "0" {
             storage.installedHelperBuild = "0"
@@ -82,7 +75,7 @@ struct Adobe_DownloaderApp: App {
                         }
                     }
                     .sheet(isPresented: $showSettingsView) {
-                        CustomSettingsView(updater: updaterController.updater)
+                        CustomSettingsView()
                             .environment(\.locale, storage.interfaceLocale)
                             .interactiveDismissDisabled(false)
                     }
@@ -94,7 +87,7 @@ struct Adobe_DownloaderApp: App {
         .windowResizabilityContentSize()
         .commands {
             CommandGroup(after: .appInfo) {
-                CheckForUpdatesView(updater: updaterController.updater)
+                CheckForUpdatesView()
                     .environment(\.locale, storage.interfaceLocale)
                 
                 Divider()
@@ -120,6 +113,9 @@ struct Adobe_DownloaderApp: App {
             if storage.isFirstLaunch {
                 showTipsSheet = true
                 storage.isFirstLaunch = false
+            }
+            if AppUpdateChecker.shared.automaticallyChecksForUpdates {
+                AppUpdateChecker.shared.checkForUpdates(presentIfUpToDate: false)
             }
         }
     }

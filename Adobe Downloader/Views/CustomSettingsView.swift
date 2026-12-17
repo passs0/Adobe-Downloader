@@ -5,7 +5,6 @@
 //  Created by X1a0He on 4/6/25.
 //
 import SwiftUI
-import Sparkle
 
 struct CustomSettingsView: View {
     @StorageValue(\.interfaceLanguage) private var interfaceLanguage
@@ -13,12 +12,6 @@ struct CustomSettingsView: View {
     @StateObject private var cleanupViewModel = CleanupViewModel()
     @StateObject private var helperPlaygroundViewModel = HelperPlaygroundViewModel()
     @Environment(\.presentationMode) var presentationMode
-
-    private let updater: SPUUpdater
-
-    init(updater: SPUUpdater) {
-        self.updater = updater
-    }
 
     enum SettingsTab: String, CaseIterable, Identifiable {
         case general
@@ -119,9 +112,9 @@ struct CustomSettingsView: View {
     private var content: some View {
         switch selectedTab {
         case .general:
-            GeneralSettingsView(updater: updater)
+            GeneralSettingsView()
         case .helper:
-            HelperView(updater: updater, playgroundViewModel: helperPlaygroundViewModel)
+            HelperView(playgroundViewModel: helperPlaygroundViewModel)
         case .cleanup:
             CleanupView(viewModel: cleanupViewModel)
         case .qa:
