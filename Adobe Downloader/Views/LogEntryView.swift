@@ -122,9 +122,13 @@ struct LogEntryView: View {
         }
     }
 
-    private func timeString(from date: Date) -> String {
+    private static let timeFormatter: DateFormatter = {
         let formatter = DateFormatter()
         formatter.dateFormat = "HH:mm:ss"
-        return formatter.string(from: date)
+        return formatter
+    }()
+
+    private func timeString(from date: Date) -> String {
+        Self.timeFormatter.string(from: date)
     }
 }

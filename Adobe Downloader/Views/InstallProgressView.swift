@@ -1213,6 +1213,10 @@ private struct InstallActionSection: View {
     @State private var copiedMessage: String?
     @State private var isRecyclingBundle = false
 
+    private static let appBundlePathRegex = try? NSRegularExpression(
+        pattern: "(/[A-Za-z0-9 ._+-]+(?:/[A-Za-z0-9 ._+-]+)*\\.app)"
+    )
+
     private var blockedAppBundleURLs: [URL] {
         guard data.isFailed else { return [] }
         let haystack = [data.status, data.errorDetails ?? ""].joined(separator: "\n")
@@ -1220,7 +1224,7 @@ private struct InstallActionSection: View {
             || haystack.localizedCaseInsensitiveContains("Operation not permitted") else {
             return []
         }
-        guard let regex = try? NSRegularExpression(pattern: "(/[A-Za-z0-9 ._+-]+(?:/[A-Za-z0-9 ._+-]+)*\\.app)") else {
+        guard let regex = Self.appBundlePathRegex else {
             return []
         }
         let matches = regex.matches(in: haystack, range: NSRange(haystack.startIndex..., in: haystack))
