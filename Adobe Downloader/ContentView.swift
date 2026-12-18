@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct ContentView: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     @StateObject private var networkManager = globalNetworkManager
     @State private var showDownloadManager = false
     @State private var searchText = ""
@@ -11,7 +10,7 @@ struct ContentView: View {
     private var filteredProducts: [UniqueProduct] {
         if searchText.isEmpty { return globalUniqueProducts }
         return globalUniqueProducts.filter {
-            $0.displayName.localizedCaseInsensitiveContains(searchText) || 
+            $0.displayName.localizedCaseInsensitiveContains(searchText) ||
             $0.id.localizedCaseInsensitiveContains(searchText)
         }
     }
@@ -27,7 +26,6 @@ struct ContentView: View {
     }
 
     var body: some View {
-        let _ = interfaceLanguage
         MainContentView(
             loadingState: networkManager.loadingState,
             filteredProducts: filteredProducts,
@@ -35,11 +33,11 @@ struct ContentView: View {
             onRetry: { networkManager.retryFetchData() },
             onOpenDownloadManager: { showDownloadManager = true }
         )
-        .background(Color(.clear))
+        .background(Color(nsColor: .windowBackgroundColor))
         .animation(.easeInOut(duration: 0.2), value: networkManager.loadingState)
         .navigationTitle("Adobe Downloader")
         .sheet(isPresented: $showDownloadManager) {
-            DownloadManagerView() 
+            DownloadManagerView()
         }
         .toolbar {
             ToolbarView(
@@ -51,37 +49,12 @@ struct ContentView: View {
                 openSettings: openSettings
             )
         }
-        .searchable(text: $searchText, placement: .toolbar, prompt: "Search apps or product ID")
-        .onChange(of: currentApiVersion) { newValue in
+        .searchable(text: $searchText, placement: .toolbar, prompt: "Search apps")
+        .onChange(of: currentApiVersion) { _ in
             refreshData()
         }
         .task {
             await networkManager.fetchProducts(forceRefresh: false)
         }
-    }
-}
-
-struct SearchField: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
-    @Binding var text: String
-
-    var body: some View {
-        let _ = interfaceLanguage
-        HStack {
-            Image(systemName: "magnifyingglass")
-                .foregroundColor(.secondary)
-            TextField(AppLocalized("搜索应用"), text: $text)
-                .textFieldStyle(PlainTextFieldStyle())
-            if !text.isEmpty {
-                Button(action: { text = "" }) {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundColor(.secondary)
-                }
-                .buttonStyle(PlainButtonStyle())
-            }
-        }
-        .padding(8)
-        .background(Color(NSColor.controlBackgroundColor))
-        .cornerRadius(8)
     }
 }

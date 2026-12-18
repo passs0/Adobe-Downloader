@@ -880,51 +880,51 @@ private struct InstallOverviewPanel: View {
             }
 
             if !data.warnings.isEmpty {
-                BeautifulGroupBox(label: {
-                    Label(AppLocalized("警告事项"), systemImage: "exclamationmark.triangle.fill")
-                        .foregroundColor(.orange)
-                }) {
+                GroupBox {
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(Array(data.warnings.enumerated()), id: \.offset) { _, warning in
                             Text(warning)
-                                .font(.system(size: 12))
+                                .font(.callout)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .textSelection(.enabled)
                         }
                     }
+                    .padding(4)
+                } label: {
+                    Label("Warnings", systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
                 }
             }
 
             if let directory = data.recoveryDirectory {
-                BeautifulGroupBox(label: {
-                    Label(AppLocalized("恢复目录"), systemImage: "folder")
-                }) {
+                GroupBox {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(AppLocalized("请保留此目录，以便检查和恢复未完成的卸载操作。"))
-                            .font(.system(size: 12))
+                        Text("Keep this folder to inspect or recover an incomplete uninstall.")
+                            .font(.callout)
                         Text(directory)
-                            .font(.system(size: 11, design: .monospaced))
+                            .font(.system(.caption, design: .monospaced))
                             .textSelection(.enabled)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(4)
+                } label: {
+                    Label("Recovery Folder", systemImage: "folder")
                 }
             }
 
             if data.isFailed {
-                BeautifulGroupBox(label: {
-                    Label(AppLocalized("错误摘要"), systemImage: "exclamationmark.triangle.fill")
-                }) {
+                GroupBox {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(data.status)
-                            .font(.system(size: 12))
-                            .foregroundColor(.primary)
+                            .font(.callout)
+                            .foregroundStyle(.primary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .textSelection(.enabled)
 
                         if let errorDetails = data.errorDetails, !errorDetails.isEmpty {
                             Text(errorDetails)
-                                .font(.system(size: 11, design: .monospaced))
-                                .foregroundColor(.secondary)
+                                .font(.system(.caption, design: .monospaced))
+                                .foregroundStyle(.secondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(10)
                                 .background(Color.red.opacity(0.05))
@@ -1088,37 +1088,36 @@ private struct InstallLogPanel: View {
         let _ = interfaceLanguage
         VStack(alignment: .leading, spacing: 16) {
             if let errorDetails = data.errorDetails, !errorDetails.isEmpty {
-                BeautifulGroupBox(label: {
-                    Label(AppLocalized("错误详情"), systemImage: "exclamationmark.triangle.fill")
-                }) {
+                GroupBox {
                     Text(errorDetails)
-                        .font(.system(size: 11, design: .monospaced))
-                        .foregroundColor(.secondary)
+                        .font(.system(.caption, design: .monospaced))
+                        .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(10)
+                        .padding(8)
                         .background(Color.orange.opacity(0.06))
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
                         .textSelection(.enabled)
+                } label: {
+                    Label("Error Details", systemImage: "exclamationmark.triangle.fill")
                 }
             }
 
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     Label(data.operation.logPanelTitle, systemImage: "text.alignleft")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.subheadline.weight(.semibold))
 
                     Text("(\(data.logs.count))")
-                        .font(.system(size: 12))
-                        .foregroundColor(.secondary)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
 
                     Spacer()
 
                     Button(action: copyLogs) {
-                        Label(AppLocalized("复制日志"), systemImage: "doc.on.doc")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(.white)
+                        Label("Copy Logs", systemImage: "doc.on.doc")
                     }
-                    .buttonStyle(BeautifulButtonStyle(baseColor: .blue))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                     .disabled(data.logs.isEmpty)
                 }
 

@@ -239,15 +239,11 @@ struct TaskCard: View {
 
     private func primaryActionButton(_ action: TaskAction) -> some View {
         Button(action: { handleAction(action) }) {
-            HStack(spacing: 4) {
-                Image(systemName: action.buttonIcon)
-                    .font(.system(size: 10, weight: .semibold))
-                Text(action.buttonLabel)
-                    .font(.system(size: 11, weight: .semibold))
-            }
-            .foregroundColor(.white)
+            Label(action.buttonLabel, systemImage: action.buttonIcon)
         }
-        .buttonStyle(BeautifulButtonStyle(baseColor: action.buttonColor))
+        .buttonStyle(.borderedProminent)
+        .tint(action.buttonColor)
+        .controlSize(.small)
         .help(action.buttonLabel)
     }
 

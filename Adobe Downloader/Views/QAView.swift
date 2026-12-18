@@ -1,66 +1,48 @@
-//
-//  QAView.swift
-//  Adobe Downloader
-//
-//  Created by X1a0He on 3/28/25.
-//
 import SwiftUI
 
 struct QAView: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
+    private let items: [(question: String, answer: String)] = [
+        (
+            "Why is the Helper tool needed?",
+            "The privileged Helper runs installer and cleanup tasks that require administrator permissions without prompting for your password repeatedly."
+        ),
+        (
+            "Why do downloads sometimes fail?",
+            "Downloads can fail due to an unstable network connection, Adobe server timeouts, or low disk space. Check your connection and disk space, then retry."
+        ),
+        (
+            "How do I fix a failed installation?",
+            "Confirm that Helper is enabled in the Helper tab, ensure you have enough free disk space, and try installing again. If issues persist, re-register Helper."
+        ),
+        (
+            "What if Helper shows as not enabled?",
+            "Open the Helper tab to check its status. Click Enable Helper if not registered, or Open Login Items to allow Adobe Downloader under Allow in the Background in System Settings → General → Login Items & Extensions."
+        ),
+        (
+            "Why are IPCBox and HDBox downloaded?",
+            "Adobe’s official installer pipeline relies on HDBox for standard app installs and IPCBox for Photoshop-family installs. Enable Helper first so these components can be installed automatically."
+        )
+    ]
+
     var body: some View {
-        let _ = interfaceLanguage
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Group {
-                    QAItem(
-                        question: AppLocalized("为什么需要安装 Helper？"),
-                        answer: AppLocalized("Helper 是一个具有管理员权限的辅助工具，用于执行需要管理员权限的操作，如修改系统文件等。没有 Helper 将无法正常使用软件的某些功能。")
-                    )
+        SettingSection("Frequently Asked Questions") {
+            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
+                DisclosureGroup(item.question) {
+                    Text(item.answer)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.top, 4)
+                        .padding(.bottom, 2)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
 
-                    QAItem(
-                        question: AppLocalized("为什么有时候下载会失败？"),
-                        answer: AppLocalized("Download failures can have several causes:\n1. Unstable network connection\n2. Adobe server response timeout\n3. Insufficient local disk space\nPlease check your network connection and try again. If the issue persists, try using a proxy or VPN.")
-                    )
-
-                    QAItem(
-                        question: AppLocalized("如何修复安装失败的问题？"),
-                        answer: AppLocalized("If installation fails, try the following steps:\n1. Make sure Helper is properly enabled and connected\n2. Check that there is enough free disk space\n3. Try downloading and installing again\nIf the issue persists, try re-enabling Helper.")
-                    )
-
-                    QAItem(
-                        question: AppLocalized("Helper 无法安装或显示未安装怎么办？"),
-                        answer: AppLocalized("请先在 Helper 设置查看具体状态。尚未注册时点击「启用 Helper」；等待授权时点击「打开后台项目」，在系统设置 → 通用 → 登录项与扩展的后台活动区域允许 Adobe Downloader。返回 App 后自动检查，无需重启。列表中没有条目时，请检查文件、签名或注册错误，并复制诊断信息。")
-                    )
-
-                    QAItem(
-                        question: AppLocalized("为什么需要 IPCBox 和 HDBox？"),
-                        answer: AppLocalized("X1a0He CC 会下载 IPCBox 和 HDBox 组件，因为部分官方安装功能需要 HDBox，Photoshop 相关安装流程需要 IPCBox。未启用 Helper 时无法下载这些组件。")
-                    )
+                if index < items.count - 1 {
+                    SettingRowDivider()
                 }
             }
-            .padding()
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-struct QAItem: View {
-    let question: String
-    let answer: String
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(question)
-                .font(.headline)
-                .foregroundColor(.primary)
-
-            Text(answer)
-                .font(.body)
-                .foregroundColor(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Divider()
-        }
+        .disclosureGroupStyle(FullRowDisclosureGroupStyle())
     }
 }

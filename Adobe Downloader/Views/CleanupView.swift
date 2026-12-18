@@ -487,16 +487,12 @@ struct CleanupView: View {
 
                 HStack {
                     Spacer()
-                    Button(action: { viewModel.cancelCleanup() }) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "xmark.circle").font(.system(size: 10))
-                            Text(AppLocalized("取消清理")).font(.system(size: 12))
-                        }
-                        .foregroundColor(.white)
+                    Button("Cancel Cleanup", role: .destructive) {
+                        viewModel.cancelCleanup()
                     }
-                    .buttonStyle(BeautifulButtonStyle(baseColor: Color.red))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                     .disabled(viewModel.isCancelled)
-                    .opacity(viewModel.isCancelled ? 0.5 : 1)
                     .padding(.horizontal, 12).padding(.vertical, 8)
                 }
             }
@@ -534,16 +530,11 @@ struct CleanupView: View {
 
                     HStack {
                         Spacer()
-                        Button(action: { viewModel.copyErrorLogs() }) {
-                            HStack(spacing: 4) {
-                                Image(systemName: "doc.on.doc")
-                                    .font(.system(size: 10))
-                                Text(AppLocalized("复制全部错误日志"))
-                                    .font(.system(size: 12))
-                            }
-                            .foregroundColor(.white)
+                        Button("Copy Error Logs") {
+                            viewModel.copyErrorLogs()
                         }
-                        .buttonStyle(BeautifulButtonStyle(baseColor: Color.red))
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
                     }

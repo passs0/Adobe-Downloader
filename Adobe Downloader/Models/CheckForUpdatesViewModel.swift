@@ -257,17 +257,9 @@ struct CheckForUpdatesView: View {
     @ObservedObject private var updater = AppUpdateChecker.shared
 
     var body: some View {
-        Button(action: { updater.checkForUpdates(presentIfUpToDate: true) }) {
-            HStack(spacing: 4) {
-                Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 12))
-                Text(AppLocalized("检查更新"))
-                    .font(.system(size: 13))
-            }
+        Button("Check for Updates…") {
+            updater.checkForUpdates(presentIfUpToDate: true)
         }
-        .buttonStyle(BeautifulButtonStyle(baseColor: Color.blue.opacity(0.8)))
-        .foregroundColor(.white)
         .disabled(updater.isChecking)
-        .opacity(updater.isChecking ? 0.6 : 1.0)
     }
 }

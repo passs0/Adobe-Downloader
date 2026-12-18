@@ -781,16 +781,9 @@ private struct DownloadManagerEmptyView: View {
             }
 
             if hasRawTasks {
-                Button(action: onClearFilters) {
-                    HStack(spacing: 4) {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 11))
-                        Text(AppLocalized("清空筛选"))
-                            .font(.system(size: 12, weight: .medium))
-                    }
-                    .foregroundColor(.white)
-                }
-                .buttonStyle(BeautifulButtonStyle(baseColor: .blue))
+                Button("Clear Filters", action: onClearFilters)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

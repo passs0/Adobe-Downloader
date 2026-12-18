@@ -1677,12 +1677,9 @@ private struct CustomPackageEmptyView: View {
             }
 
             if hasFilters {
-                Button(action: onClearFilters) {
-                    Text(AppLocalized("清空筛选"))
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(.white)
-                }
-                .buttonStyle(BeautifulButtonStyle(baseColor: Color.blue))
+                Button("Clear Filters", action: onClearFilters)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

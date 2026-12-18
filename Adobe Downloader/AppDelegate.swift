@@ -1,35 +1,22 @@
 import Cocoa
 import SwiftUI
 
-struct BlurView: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let effectView = NSVisualEffectView()
-        effectView.blendingMode = .behindWindow
-        effectView.material = .windowBackground
-        effectView.state = .followsWindowActiveState
-        return effectView
-    }
-
-    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
-    }
-}
-
 class AppDelegate: NSObject, NSApplicationDelegate {
     static var shouldTerminateImmediately = false
 
     private var eventMonitor: Any?
     private var isPreparingTermination = false
-    
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         if HDPIMHeadlessInstallRunner.isActive {
             return
         }
 
         if let window = NSApp.windows.first {
-            window.minSize = NSSize(width: 800, height: 765)
+            window.minSize = NSSize(width: 820, height: 580)
         }
-        
-        eventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+
+        eventMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             if event.modifierFlags.contains(.command) && event.characters?.lowercased() == "q" {
                 if let mainWindow = NSApp.mainWindow,
                    mainWindow.sheets.isEmpty && !mainWindow.isSheet {
@@ -61,16 +48,16 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         Task { @MainActor in
             for task in activeTasks {
                 await globalNewDownloadUtils.pauseDownloadTask(
-                    taskId: task.id, reason: .other(AppLocalized("程序即将退出"))
+                    taskId: task.id, reason: .other("App is quitting")
                 )
                 await globalNetworkManager.saveTask(task)
             }
             let alert = NSAlert()
-            alert.messageText = AppLocalized("确认退出")
-            alert.informativeText = AppLocalized("There are download tasks in progress. Are you sure you want to quit?\nAll download progress has been saved and can be resumed on next launch.")
+            alert.messageText = "Quit Adobe Downloader?"
+            alert.informativeText = "Active downloads have been paused and saved. You can resume them the next time you open the app."
             alert.alertStyle = .warning
-            alert.addButton(withTitle: AppLocalized("退出"))
-            alert.addButton(withTitle: AppLocalized("取消"))
+            alert.addButton(withTitle: "Quit")
+            alert.addButton(withTitle: "Cancel")
             let shouldExit = alert.runModal() != .alertSecondButtonReturn
             isPreparingTermination = false
             sender.reply(toApplicationShouldTerminate: shouldExit)
@@ -90,4 +77,4 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             NSEvent.removeMonitor(monitor)
         }
     }
-} 
+}

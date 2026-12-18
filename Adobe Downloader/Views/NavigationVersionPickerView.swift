@@ -2234,28 +2234,23 @@ private struct DuplicateTaskAlertView: View {
                 .font(.headline)
 
             VStack(spacing: 8) {
-                Text(AppLocalized("Product \(productName) (version \(version)) already has a download task in progress"))
+                Text("\(productName) \(version) already has a download in progress.")
                     .multilineTextAlignment(.center)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.secondary)
 
-                Text(AppLocalized("请在下载管理器中查看进度"))
+                Text("Open Downloads to check its progress.")
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(.secondary)
             }
 
-            Button(AppLocalized("确定")) {
+            Button("OK") {
                 onCancel()
             }
-            .buttonStyle(BeautifulButtonStyle(baseColor: Color.blue))
-            .frame(width: 200)
+            .buttonStyle(.borderedProminent)
+            .keyboardShortcut(.defaultAction)
         }
         .padding()
-        .frame(width: 400, height: 300)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Color(NSColor.windowBackgroundColor))
-                .shadow(radius: 10)
-        )
-        .navigationTitle(AppLocalized("任务提示"))
+        .frame(width: 400, height: 260)
+        .navigationTitle("Download in Progress")
     }
 }

@@ -449,20 +449,20 @@ final class AppCardViewModel: ObservableObject {
 
     var downloadButtonTitle: String {
         if isDownloading {
-            return AppLocalized("下载中")
+            return "Downloading"
         }
         if isInstalled {
-            return AppLocalized("管理")
+            return "Manage"
         }
-        return AppLocalized("下载")
+        return "Download"
     }
 
     var downloadButtonIcon: String {
         if isDownloading {
-            return "hourglass.circle.fill"
+            return "hourglass"
         }
         if isInstalled {
-            return "checkmark.seal.fill"
+            return "slider.horizontal.3"
         }
         return "arrow.down.circle"
     }
@@ -521,57 +521,51 @@ struct AppCardView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            Spacer(minLength: 20)
-
+        VStack(spacing: 10) {
             CardIconView(viewModel: viewModel)
-                .frame(width: 96, height: 96)
+                .frame(width: 64, height: 64)
+                .padding(.top, 4)
 
-            Spacer(minLength: 16)
+            VStack(spacing: 4) {
+                Text(viewModel.uniqueProduct.displayName)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(2)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .foregroundStyle(.primary)
 
-            Text(viewModel.uniqueProduct.displayName)
-                .font(.system(size: 16, weight: .semibold))
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .foregroundColor(.primary)
-                .padding(.horizontal, 12)
-
-            Spacer(minLength: 8)
-
-            DotBadgeRow(viewModel: viewModel)
+                DotBadgeRow(viewModel: viewModel)
+            }
+            .padding(.horizontal, 4)
 
             Spacer(minLength: 0)
 
             if let active = viewModel.activeDownloadTask {
                 ActiveDownloadBar(task: active)
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 12)
             }
 
             DownloadActionButton(viewModel: viewModel)
-                .padding(.horizontal, 12)
-                .padding(.bottom, 16)
         }
+        .padding(14)
         .frame(
-            minWidth: 200,
-            idealWidth: 220,
+            minWidth: 196,
+            idealWidth: 210,
             maxWidth: .infinity,
-            minHeight: 260,
+            minHeight: 204,
             alignment: .top
         )
         .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(isHovered ? Color(nsColor: .controlBackgroundColor).opacity(0.55) : Color(nsColor: .controlBackgroundColor).opacity(0.28))
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color(nsColor: .controlBackgroundColor))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(
-                    isHovered ? Color.accentColor.opacity(0.35) : Color(nsColor: .separatorColor).opacity(0.5),
+                    isHovered ? Color.accentColor.opacity(0.4) : Color(nsColor: .separatorColor).opacity(0.5),
                     lineWidth: isHovered ? 1 : 0.5
                 )
         )
-        .shadow(color: Color.black.opacity(isHovered ? 0.08 : 0.02), radius: isHovered ? 8 : 2, x: 0, y: isHovered ? 3 : 1)
+        .shadow(color: Color.black.opacity(isHovered ? 0.07 : 0.02), radius: isHovered ? 6 : 2, x: 0, y: isHovered ? 2 : 1)
         .onHover { hovering in
             withAnimation(.easeInOut(duration: 0.15)) {
                 self.isHovered = hovering
@@ -603,7 +597,7 @@ private struct CardIconView: View {
                     .scaledToFit()
                     .opacity(opacity)
                     .onAppear {
-                        withAnimation(.easeIn(duration: 0.3)) {
+                        withAnimation(.easeIn(duration: 0.2)) {
                             opacity = 1.0
                         }
                     }
@@ -611,81 +605,78 @@ private struct CardIconView: View {
                 Image(systemName: "app.fill")
                     .resizable()
                     .scaledToFit()
-                    .foregroundColor(.secondary.opacity(0.4))
+                    .foregroundStyle(.tertiary)
             }
         }
-        .frame(width: AppCardConstants.iconSize, height: AppCardConstants.iconSize)
+        .frame(width: 60, height: 60)
+        .shadow(color: Color.black.opacity(0.08), radius: 3, y: 1)
         .onAppear(perform: viewModel.loadIcon)
     }
 }
 
+private struct CardBadgeItem: Identifiable {
+    let id: String
+    let text: String
+    let tint: Color?
+}
+
 private struct DotBadgeRow: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     @ObservedObject var viewModel: AppCardViewModel
 
     var body: some View {
-        let _ = interfaceLanguage
         let badges = makeBadges()
         if badges.isEmpty {
             Text(fallbackText)
-                .font(.system(size: 11))
-                .foregroundColor(.secondary.opacity(0.7))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
         } else {
-            HStack(spacing: 10) {
-                ForEach(Array(badges.enumerated()), id: \.offset) { _, badge in
-                    badge
+            HStack(spacing: 8) {
+                ForEach(badges) { badge in
+                    HStack(spacing: 4) {
+                        if let tint = badge.tint {
+                            Circle()
+                                .fill(tint)
+                                .frame(width: 5, height: 5)
+                        }
+                        Text(badge.text)
+                            .foregroundStyle(.secondary)
+                    }
                 }
             }
-            .font(.system(size: 11, weight: .medium))
+            .font(.caption)
+            .lineLimit(1)
         }
     }
 
     private var fallbackText: String {
-        if viewModel.latestDependenciesCount > 0 {
-            return String(format: AppLocalized("%d 个依赖组件"), viewModel.latestDependenciesCount)
-        }
-        return AppLocalized("最新版本可用")
+        "Latest available"
     }
 
-    private func makeBadges() -> [AnyView] {
-        var list: [AnyView] = []
+    private func makeBadges() -> [CardBadgeItem] {
+        var list: [CardBadgeItem] = []
         if viewModel.isInstalled {
             let text = viewModel.installedVersionCount > 1
-                ? String(format: AppLocalized("已安装 %d 版本"), viewModel.installedVersionCount)
-                : AppLocalized("已安装")
-            list.append(AnyView(DotBadge(text: text, tint: .green)))
+                ? "\(viewModel.installedVersionCount) Installed"
+                : "Installed"
+            list.append(CardBadgeItem(id: "installed", text: text, tint: .green))
         }
         if viewModel.isAnyVersionDownloaded && list.count < 2 {
-            list.append(AnyView(DotBadge(text: AppLocalized("已下载"), tint: .green)))
+            list.append(CardBadgeItem(id: "downloaded", text: "Downloaded", tint: .accentColor))
         }
         if !viewModel.isArchitectureCompatible && list.count < 2 {
-            list.append(AnyView(DotBadge(text: AppLocalized("需切架构"), tint: .orange)))
+            list.append(CardBadgeItem(id: "arch", text: "Intel Only", tint: .orange))
         }
         if viewModel.uniqueVersionCount > 1 && list.count < 2 {
-            list.append(AnyView(DotBadge(text: String(format: AppLocalized("%d 版本"), viewModel.uniqueVersionCount), tint: .secondary)))
+            list.append(CardBadgeItem(id: "versions", text: "\(viewModel.uniqueVersionCount) versions", tint: nil))
         }
         if viewModel.requiresHighOS && list.count < 2 {
             let label = viewModel.minOSDisplayFormatted.isEmpty
-                ? AppLocalized("高系统需求")
+                ? "Newer macOS"
                 : "macOS \(viewModel.minOSDisplayFormatted)+"
-            list.append(AnyView(DotBadge(text: label, tint: .yellow)))
+            list.append(CardBadgeItem(id: "os", text: label, tint: .orange))
         }
         return list
-    }
-}
-
-private struct DotBadge: View {
-    let text: String
-    let tint: Color
-
-    var body: some View {
-        HStack(spacing: 4) {
-            Circle()
-                .fill(tint)
-                .frame(width: 6, height: 6)
-            Text(text)
-                .foregroundColor(.secondary)
-        }
     }
 }
 
@@ -697,82 +688,63 @@ private struct ActiveDownloadBar: View {
     }
 
     var body: some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 4) {
             HStack(spacing: 4) {
-                Image(systemName: "arrow.down.circle.fill")
-                    .font(.system(size: 9))
                 Text("\(Int(clampedProgress * 100))%")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.caption2.weight(.semibold))
                     .monospacedDigit()
+                    .foregroundStyle(Color.accentColor)
                 if task.totalSpeed > 0 {
                     Text("·")
-                        .foregroundColor(.secondary.opacity(0.4))
+                        .foregroundStyle(.tertiary)
                     Text(DownloadFormatters.speed(task.totalSpeed))
-                        .font(.system(size: 10))
-                        .foregroundColor(.secondary)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
                 }
                 Spacer(minLength: 0)
             }
-            .foregroundColor(.blue.opacity(0.85))
 
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(Color.blue.opacity(0.12))
-                        .frame(height: 3)
-                    Capsule()
-                        .fill(
-                            LinearGradient(
-                                colors: [Color.blue.opacity(0.6), Color.blue],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .frame(width: max(0, geo.size.width * clampedProgress), height: 3)
-                        .animation(.linear(duration: 0.3), value: clampedProgress)
-                }
-            }
-            .frame(height: 3)
+            ProgressView(value: clampedProgress)
+                .progressViewStyle(.linear)
         }
     }
 }
 
 private struct DownloadActionButton: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     @ObservedObject var viewModel: AppCardViewModel
 
     var body: some View {
-        let _ = interfaceLanguage
-        Button(action: { viewModel.showVersionPicker = true }) {
-            Label(viewModel.downloadButtonTitle, systemImage: viewModel.downloadButtonIcon)
-                .font(.system(size: AppCardConstants.buttonFontSize, weight: .medium))
-                .frame(maxWidth: .infinity)
+        Group {
+            if viewModel.isInstalled || viewModel.isDownloading {
+                Button(action: { viewModel.showVersionPicker = true }) {
+                    Text(viewModel.downloadButtonTitle)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.regular)
+            } else {
+                Button(action: { viewModel.showVersionPicker = true }) {
+                    Text(viewModel.downloadButtonTitle)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+                .tint(.accentColor)
+                .controlSize(.regular)
+            }
         }
-        .buttonStyle(.borderedProminent)
-        .tint(buttonColor)
-        .controlSize(.regular)
         .disabled(viewModel.isDownloading)
         .help(helpText)
     }
 
-    private var buttonColor: Color {
-        if viewModel.isDownloading {
-            return Color.gray.opacity(0.6)
-        }
-        if viewModel.isInstalled {
-            return Color.green
-        }
-        return Color.blue
-    }
-
     private var helpText: String {
         if viewModel.isDownloading {
-            return AppLocalized("已有下载任务进行中，可在下载管理查看进度")
+            return "Download in progress — open Downloads to view progress"
         }
         if viewModel.isInstalled {
-            return AppLocalized("管理已安装版本或卸载")
+            return "Manage installed versions or uninstall"
         }
-        return AppLocalized("选择版本并下载")
+        return "Choose a version to download"
     }
 }
 
@@ -856,19 +828,19 @@ struct AlertModifier: ViewModifier {
                     )
                 }
             }
-            .alert(AppLocalized("确认重新下载"), isPresented: $viewModel.showRedownloadConfirm) {
-                Button(AppLocalized("取消"), role: .cancel) { }
-                Button(AppLocalized("确认")) {
+            .alert("Redownload Installer?", isPresented: $viewModel.showRedownloadConfirm) {
+                Button("Cancel", role: .cancel) { }
+                Button("Redownload") {
                     Task {
                         await startRedownload()
                     }
                 }
             } message: {
-                Text(AppLocalized("是否确认重新下载？这将覆盖现有的安装程序。"))
+                Text("This will overwrite the existing installer on disk.")
             }
-            .alert(AppLocalized("下载错误"), isPresented: $viewModel.showError) {
-                Button(AppLocalized("确定"), role: .cancel) { }
-                Button(AppLocalized("重试")) {
+            .alert("Download Error", isPresented: $viewModel.showError) {
+                Button("OK", role: .cancel) { }
+                Button("Retry") {
                     if !viewModel.selectedVersion.isEmpty {
                         Task {
                             await viewModel.checkAndStartDownload(

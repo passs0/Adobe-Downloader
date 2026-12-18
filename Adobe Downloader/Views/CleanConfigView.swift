@@ -1,13 +1,6 @@
-//
-//  CleanConfigView.swift
-//  Adobe Downloader
-//
-//  Created by X1a0He on 3/28/25.
-//
 import SwiftUI
 
 struct CleanConfigView: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     @State private var showConfirmation = false
     @State private var showAlert = false
     @State private var alertMessage = ""
@@ -30,7 +23,7 @@ struct CleanConfigView: View {
         let version = ProcessInfo.processInfo.operatingSystemVersion
         let versionNumber = "\(version.majorVersion).\(version.minorVersion).\(version.patchVersion)"
         guard !Self.systemBuild.isEmpty else { return "macOS \(versionNumber)" }
-        return "macOS \(versionNumber) (Build \(Self.systemBuild))"
+        return "macOS \(versionNumber) (\(Self.systemBuild))"
     }
 
     private func getChipInfo() -> String {
@@ -48,57 +41,41 @@ struct CleanConfigView: View {
     }
 
     var body: some View {
-        let _ = interfaceLanguage
-        HStack(spacing: 16) {
-            BeautifulGroupBox(label: {
-                Text(AppLocalized("重置程序"))
-            }) {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) {
-                        Button(AppLocalized("重置程序")) {
-                            showConfirmation = true
-                        }
-                        .buttonStyle(BeautifulButtonStyle(baseColor: .red.opacity(0.8)))
-                        .foregroundColor(.white)
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                }
+        SettingSection("System & Reset") {
+            SettingRow(
+                title: systemVersionText,
+                subtitle: chipInfo.isEmpty ? "Loading hardware info…" : chipInfo,
+                icon: "desktopcomputer",
+                iconTint: .secondary
+            ) {
+                EmptyView()
             }
 
-            BeautifulGroupBox(label: {
-                Text(AppLocalized("系统信息"))
-            }) {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "desktopcomputer")
-                            .foregroundColor(.blue)
-                            .imageScale(.medium)
-                            .frame(width: 22, height: 22)
-                            .background(Circle().fill(Color.blue.opacity(0.1)).frame(width: 28, height: 28))
+            SettingRowDivider()
 
-                        VStack(alignment: .leading, spacing: 1) {
-                            Text(systemVersionText)
-                                .fontWeight(.medium)
-
-                            Text(chipInfo.isEmpty ? AppLocalized("加载中...") : chipInfo)
-                                .foregroundColor(.secondary)
-                                .font(.system(size: 12))
-                        }
-                        Spacer()
-                    }
+            SettingRow(
+                title: "Reset App",
+                subtitle: "Clears all Adobe Downloader preferences and quits the app.",
+                icon: "arrow.counterclockwise",
+                iconTint: .red
+            ) {
+                Button("Reset…", role: .destructive) {
+                    showConfirmation = true
                 }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
             }
         }
-        .alert(AppLocalized("确认重置程序"), isPresented: $showConfirmation) {
-            Button(AppLocalized("取消"), role: .cancel) { }
-            Button(AppLocalized("确定"), role: .destructive) {
+        .alert("Reset Adobe Downloader?", isPresented: $showConfirmation) {
+            Button("Cancel", role: .cancel) { }
+            Button("Reset & Quit", role: .destructive) {
                 cleanConfig()
             }
         } message: {
-            Text(AppLocalized("这将清空所有配置并结束应用程序，确定要继续吗？"))
+            Text("This clears all app settings and quits Adobe Downloader.")
         }
-        .alert(AppLocalized("操作结果"), isPresented: $showAlert) {
-            Button(AppLocalized("确定")) { }
+        .alert("Reset Status", isPresented: $showAlert) {
+            Button("OK") { }
         } message: {
             Text(alertMessage)
         }
@@ -114,21 +91,25 @@ struct CleanConfigView: View {
 
     private func cleanConfig() {
         do {
-            let downloadsURL = try FileManager.default.url(for: .downloadsDirectory,
-                                                         in: .userDomainMask,
-                                                         appropriateFor: nil,
-                                                         create: false)
+            let downloadsURL = try FileManager.default.url(
+                for: .downloadsDirectory,
+                in: .userDomainMask,
+                appropriateFor: nil,
+                create: false
+            )
             let scriptURL = downloadsURL.appendingPathComponent("clean-config.sh")
 
             guard let scriptPath = Bundle.main.path(forResource: "clean-config", ofType: "sh"),
                   let scriptContent = try? String(contentsOfFile: scriptPath, encoding: .utf8) else {
-                throw NSError(domain: "ScriptError", code: 1, userInfo: [NSLocalizedDescriptionKey: AppLocalized("无法读取脚本文件")])
+                throw NSError(
+                    domain: "ScriptError",
+                    code: 1,
+                    userInfo: [NSLocalizedDescriptionKey: "Couldn’t read the reset script."]
+                )
             }
 
             try scriptContent.write(to: scriptURL, atomically: true, encoding: .utf8)
-
-            try FileManager.default.setAttributes([.posixPermissions: 0o755],
-                                                ofItemAtPath: scriptURL.path)
+            try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: scriptURL.path)
 
             if helperStatus == .installed {
                 PrivilegedHelperAdapter.shared.executeCommand("open -a Terminal \(scriptURL.path)") { output in
@@ -143,9 +124,11 @@ struct CleanConfigView: View {
                 }
             } else {
                 let terminalURL = URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app")
-                NSWorkspace.shared.open([scriptURL],
-                                        withApplicationAt: terminalURL,
-                                           configuration: NSWorkspace.OpenConfiguration()) { _, error in
+                NSWorkspace.shared.open(
+                    [scriptURL],
+                    withApplicationAt: terminalURL,
+                    configuration: NSWorkspace.OpenConfiguration()
+                ) { _, error in
                     if let error = error {
                         alertMessage = "Failed to open Terminal: \(error.localizedDescription)"
                         showAlert = true
@@ -157,7 +140,6 @@ struct CleanConfigView: View {
                     }
                 }
             }
-
         } catch {
             alertMessage = "Failed to reset configuration: \(error.localizedDescription)"
             showAlert = true
@@ -188,36 +170,36 @@ struct CleanupLog: Identifiable {
 
         if command.contains("Library/Logs") || command.contains("DiagnosticReports") {
             if command.contains("Adobe Creative Cloud") {
-                return AppLocalized("正在清理 Creative Cloud 日志文件...")
+                return "Cleaning Creative Cloud logs…"
             } else if command.contains("CrashReporter") {
-                return AppLocalized("正在清理崩溃报告日志...")
+                return "Cleaning crash reports…"
             } else {
-                return AppLocalized("正在清理应用程序日志文件...")
+                return "Cleaning application logs…"
             }
         } else if command.contains("Library/Caches") {
-            return AppLocalized("正在清理缓存文件...")
+            return "Cleaning cache files…"
         } else if command.contains("Library/Preferences") {
-            return AppLocalized("正在清理偏好设置文件...")
+            return "Cleaning preference files…"
         } else if command.contains("Applications") {
             if command.contains("Creative Cloud") {
-                return AppLocalized("正在清理 Creative Cloud 应用...")
+                return "Removing Creative Cloud app…"
             } else {
-                return AppLocalized("正在清理 Adobe 应用程序...")
+                return "Removing Adobe applications…"
             }
         } else if command.contains("LaunchAgents") || command.contains("LaunchDaemons") {
-            return AppLocalized("正在清理启动项服务...")
+            return "Removing launch services…"
         } else if command.contains("security") {
-            return AppLocalized("正在清理钥匙串数据...")
+            return "Cleaning keychain entries…"
         } else if command.contains("AdobeGenuineClient") || command.contains("AdobeGCClient") {
-            return AppLocalized("正在清理正版验证服务...")
+            return "Removing Adobe Genuine Service…"
         } else if command.contains("hosts") {
-            return AppLocalized("正在清理 hosts 文件...")
+            return "Cleaning hosts entries…"
         } else if command.contains("kill") {
-            return AppLocalized("正在停止 Adobe 相关进程...")
+            return "Stopping Adobe processes…"
         } else if command.contains("receipts") {
-            return AppLocalized("正在清理安装记录...")
+            return "Cleaning installer receipts…"
         } else {
-            return AppLocalized("正在清理其他文件...")
+            return "Cleaning remaining files…"
         }
     }
 }

@@ -47,12 +47,12 @@ struct SettingSection<Content: View>: View {
             }
             .padding(.vertical, 4)
             .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(Color(.windowBackgroundColor).opacity(0.5))
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(Color(nsColor: .controlBackgroundColor))
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .strokeBorder(Color.secondary.opacity(0.12), lineWidth: 0.5)
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(Color(nsColor: .separatorColor).opacity(0.5), lineWidth: 0.5)
             )
 
             if let footer = footer {
@@ -290,12 +290,6 @@ struct ExternalLinkView: View {
 }
 
 struct HelperView: View {
-    @ObservedObject var playgroundViewModel: HelperPlaygroundViewModel
-
-    init(playgroundViewModel: HelperPlaygroundViewModel) {
-        self.playgroundViewModel = playgroundViewModel
-    }
-
     var body: some View {
         HelperStatusSection()
             .frame(maxWidth: .infinity, alignment: .topLeading)
@@ -946,14 +940,12 @@ private struct GeneralSettingsAlerts: ViewModifier {
 }
 
 struct DownloadSettingsView: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     @ObservedObject var viewModel: GeneralSettingsViewModel
 
     var body: some View {
-        let _ = interfaceLanguage
         SettingSection(
-            AppLocalized("下载设置"),
-            footer: AppLocalized("控制默认语言、保存目录、架构与并发等下载行为")
+            "Downloads",
+            footer: "Configure default language, save folder, architecture, and concurrency."
         ) {
             LanguageSettingRow(viewModel: viewModel)
             SettingRowDivider()
@@ -987,14 +979,12 @@ struct HelperSettingsView: View {
 }
 
 struct CCSettingsView: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     @ObservedObject var viewModel: GeneralSettingsViewModel
 
     var body: some View {
-        let _ = interfaceLanguage
         SettingSection(
-            AppLocalized("X1a0He CC 设置"),
-            footer: AppLocalized("下载 HDBox 和 IPCBox 组件")
+            "Installer Components",
+            footer: "HDBox and IPCBox components required by Adobe’s native installer."
         ) {
             SetupComponentRow(viewModel: viewModel)
         }
@@ -1005,7 +995,6 @@ struct CCSettingsView: View {
 }
 
 struct UpdateSettingsView: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     @ObservedObject var viewModel: GeneralSettingsViewModel
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "Unknown"
@@ -1015,21 +1004,20 @@ struct UpdateSettingsView: View {
     }
 
     var body: some View {
-        let _ = interfaceLanguage
         SettingSection(
-            AppLocalized("更新设置"),
-            footer: "Checks GitHub Releases for the latest version"
+            "Updates",
+            footer: "Checks GitHub Releases for new versions."
         ) {
             SettingRow(
-                title: AppLocalized("当前版本"),
+                title: "Current Version",
                 subtitle: nil,
-                icon: "number.circle.fill",
-                iconTint: .blue
+                icon: "number.circle",
+                iconTint: .secondary
             ) {
                 SettingsStatusChip(
                     icon: nil,
                     text: "\(appVersion) (\(buildVersion))",
-                    tint: .blue
+                    tint: .secondary
                 )
             }
             SettingRowDivider()
@@ -1039,33 +1027,28 @@ struct UpdateSettingsView: View {
 }
 
 struct LanguageSettingRow: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     @ObservedObject var viewModel: GeneralSettingsViewModel
 
     var body: some View {
-        let _ = interfaceLanguage
         SettingRow(
-            title: AppLocalized("使用默认语言"),
+            title: "Default Language",
             subtitle: subtitleText,
             icon: "globe",
             iconTint: .blue
         ) {
             HStack(spacing: 8) {
                 if viewModel.useDefaultLanguage {
-                    Button(action: { viewModel.showLanguagePicker = true }) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "pencil").font(.system(size: 10))
-                            Text(AppLocalized("选择")).font(.system(size: 12))
-                        }
-                        .foregroundColor(.white)
+                    Button("Choose…") {
+                        viewModel.showLanguagePicker = true
                     }
-                    .buttonStyle(BeautifulButtonStyle(baseColor: Color.blue))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                 }
                 Toggle("", isOn: Binding(
                     get: { viewModel.useDefaultLanguage },
                     set: { viewModel.useDefaultLanguage = $0 }
                 ))
-                .toggleStyle(SwitchToggleStyle(tint: .green))
+                .toggleStyle(.switch)
                 .controlSize(.small)
                 .labelsHidden()
             }
@@ -1080,9 +1063,9 @@ struct LanguageSettingRow: View {
 
     private var subtitleText: String {
         if viewModel.useDefaultLanguage {
-            return String(format: AppLocalized("当前: %@"), getLanguageName(code: viewModel.defaultLanguage))
+            return getLanguageName(code: viewModel.defaultLanguage)
         }
-        return AppLocalized("关闭时，每次下载前都会让你选择语言")
+        return "Ask before each download"
     }
 
     private func getLanguageName(code: String) -> String {
@@ -1091,30 +1074,25 @@ struct LanguageSettingRow: View {
 }
 
 struct DirectorySettingRow: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     @ObservedObject var viewModel: GeneralSettingsViewModel
 
     var body: some View {
-        let _ = interfaceLanguage
         SettingRow(
-            title: AppLocalized("使用默认目录"),
+            title: "Default Folder",
             subtitle: subtitleText,
-            icon: "folder.fill",
+            icon: "folder",
             iconTint: .orange
         ) {
             HStack(spacing: 8) {
                 if viewModel.useDefaultDirectory {
-                    Button(action: { selectDirectory() }) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "folder.badge.plus").font(.system(size: 10))
-                            Text(AppLocalized("选择")).font(.system(size: 12))
-                        }
-                        .foregroundColor(.white)
+                    Button("Choose…") {
+                        selectDirectory()
                     }
-                    .buttonStyle(BeautifulButtonStyle(baseColor: Color.blue))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                 }
                 Toggle("", isOn: $viewModel.useDefaultDirectory)
-                    .toggleStyle(SwitchToggleStyle(tint: .green))
+                    .toggleStyle(.switch)
                     .controlSize(.small)
                     .labelsHidden()
             }
@@ -1124,22 +1102,14 @@ struct DirectorySettingRow: View {
     private var subtitleText: String {
         if viewModel.useDefaultDirectory {
             let path = viewModel.defaultDirectory
-            if path.isEmpty {
-                return AppLocalized("尚未设置目录")
-            }
-            return String(format: AppLocalized("当前: %@"), formatPath(path))
+            return path.isEmpty ? "Not set" : URL(fileURLWithPath: path).lastPathComponent
         }
-        return AppLocalized("关闭时，每次下载前都会让你选择保存位置")
-    }
-
-    private func formatPath(_ path: String) -> String {
-        if path.isEmpty { return AppLocalized("未设置") }
-        return URL(fileURLWithPath: path).lastPathComponent
+        return "Ask where to save each download"
     }
 
     private func selectDirectory() {
         let panel = NSOpenPanel()
-        panel.title = AppLocalized("选择默认下载目录")
+        panel.title = "Choose Default Download Folder"
         panel.canCreateDirectories = true
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
@@ -1152,21 +1122,19 @@ struct DirectorySettingRow: View {
 }
 
 struct RedownloadConfirmRow: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     @ObservedObject var viewModel: GeneralSettingsViewModel
 
     var body: some View {
-        let _ = interfaceLanguage
         SettingRow(
-            title: AppLocalized("重新下载时需要确认"),
+            title: "Confirm Before Redownloading",
             subtitle: viewModel.confirmRedownload
-                ? AppLocalized("重新下载会弹出确认对话框，避免误操作")
-                : AppLocalized("关闭后重新下载将直接覆盖现有文件"),
-            icon: "exclamationmark.triangle.fill",
+                ? "Prompt before overwriting an existing installer"
+                : "Overwrite existing installers automatically",
+            icon: "exclamationmark.triangle",
             iconTint: .orange
         ) {
             Toggle("", isOn: $viewModel.confirmRedownload)
-                .toggleStyle(SwitchToggleStyle(tint: .green))
+                .toggleStyle(.switch)
                 .controlSize(.small)
                 .labelsHidden()
         }
@@ -1174,31 +1142,30 @@ struct RedownloadConfirmRow: View {
 }
 
 struct ArchitectureSettingRow: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     @ObservedObject var viewModel: GeneralSettingsViewModel
     @ObservedObject private var networkManager = globalNetworkManager
 
     var body: some View {
-        let _ = interfaceLanguage
         SettingRow(
-            title: AppLocalized("下载 Apple Silicon 架构"),
-            subtitle: subtitleText,
-            icon: "cpu.fill",
+            title: "Apple Silicon Packages",
+            subtitle: viewModel.downloadAppleSilicon
+                ? "Download native arm64 installers"
+                : "Download Intel (x86_64) installers",
+            icon: "cpu",
             iconTint: .purple
         ) {
             HStack(spacing: 8) {
                 SettingsStatusChip(
                     icon: "memorychip",
-                    text: String(format: AppLocalized("本机: %@"), AppStatics.cpuArchitecture),
+                    text: "Mac: \(AppStatics.cpuArchitecture)",
                     tint: .secondary
                 )
                 if networkManager.isFetchingProducts {
                     ProgressView()
-                        .scaleEffect(0.6)
-                        .frame(width: 16, height: 16)
+                        .controlSize(.small)
                 }
                 Toggle("", isOn: $viewModel.downloadAppleSilicon)
-                    .toggleStyle(SwitchToggleStyle(tint: .green))
+                    .toggleStyle(.switch)
                     .controlSize(.small)
                     .labelsHidden()
                     .disabled(networkManager.isFetchingProducts)
@@ -1209,12 +1176,6 @@ struct ArchitectureSettingRow: View {
                 await networkManager.fetchProducts()
             }
         }
-    }
-
-    private var subtitleText: String {
-        viewModel.downloadAppleSilicon
-            ? AppLocalized("下载 arm64 架构包，适配 Apple Silicon 芯片")
-            : AppLocalized("下载 x86_64 架构包，兼容 Intel 芯片")
     }
 }
 
@@ -1230,17 +1191,15 @@ struct HelperStatusRow: View {
 }
 
 struct SetupComponentRow: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     @ObservedObject var viewModel: GeneralSettingsViewModel
 
     var body: some View {
-        let _ = interfaceLanguage
         SettingRow(
-            title: AppLocalized("X1a0He CC"),
+            title: "Setup Components",
             subtitle: viewModel.isDownloadingSetup
                 ? viewModel.setupDownloadStatus
                 : viewModel.ccInstallStatus.subtitle,
-            icon: "arrow.down.circle.fill",
+            icon: "shippingbox",
             iconTint: .blue
         ) {
             HStack(spacing: 8) {
@@ -1248,14 +1207,11 @@ struct SetupComponentRow: View {
                     ProgressView(value: viewModel.setupDownloadProgress)
                         .progressViewStyle(.linear)
                         .frame(width: 120)
-                    Button(action: { viewModel.cancelDownload() }) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "xmark").font(.system(size: 10))
-                            Text(AppLocalized("取消")).font(.system(size: 12))
-                        }
-                        .foregroundColor(.white)
+                    Button("Cancel", role: .destructive) {
+                        viewModel.cancelDownload()
                     }
-                    .buttonStyle(BeautifulButtonStyle(baseColor: Color.red))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                 } else {
                     SettingsStatusChip(
                         icon: viewModel.ccInstallStatus.statusIcon,
@@ -1263,14 +1219,11 @@ struct SetupComponentRow: View {
                         tint: viewModel.ccInstallStatus.statusTint
                     )
 
-                    Button(action: { viewModel.showDownloadOnlyConfirmAlert = true }) {
-                        HStack(spacing: 4) {
-                            Image(systemName: "arrow.down.circle").font(.system(size: 10))
-                            Text(AppLocalized("下载")).font(.system(size: 12))
-                        }
-                        .foregroundColor(.white)
+                    Button("Download") {
+                        viewModel.showDownloadOnlyConfirmAlert = true
                     }
-                    .buttonStyle(BeautifulButtonStyle(baseColor: Color.blue))
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                 }
             }
         }
@@ -1278,28 +1231,26 @@ struct SetupComponentRow: View {
 }
 
 struct AutoUpdateRow: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     @ObservedObject var viewModel: GeneralSettingsViewModel
 
     var body: some View {
-        let _ = interfaceLanguage
         SettingRow(
-            title: AppLocalized("自动检查更新版本"),
+            title: "Automatically Check for Updates",
             subtitle: viewModel.automaticallyChecksForUpdates
-                ? AppLocalized("启动时自动检查 GitHub 新版本")
-                : AppLocalized("关闭后需要手动点击右侧按钮检查"),
+                ? "Checks GitHub Releases on launch"
+                : "Check manually when needed",
             icon: "arrow.triangle.2.circlepath",
             iconTint: .blue
         ) {
             HStack(spacing: 8) {
                 CheckForUpdatesView()
-                    .buttonStyle(BeautifulButtonStyle(baseColor: Color.blue))
-                    .foregroundColor(.white)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
                 Toggle("", isOn: Binding(
                     get: { viewModel.automaticallyChecksForUpdates },
                     set: { viewModel.updateAutomaticallyChecksForUpdates($0) }
                 ))
-                .toggleStyle(SwitchToggleStyle(tint: .green))
+                .toggleStyle(.switch)
                 .controlSize(.small)
                 .labelsHidden()
             }
@@ -1308,84 +1259,47 @@ struct AutoUpdateRow: View {
 }
 
 struct ConcurrentDownloadsSettingRow: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     @ObservedObject var viewModel: GeneralSettingsViewModel
 
     var body: some View {
-        let _ = interfaceLanguage
         SettingRow(
-            title: AppLocalized("并发下载数"),
-            subtitle: String(format: AppLocalized("所有下载任务共用的请求上限（范围 1-10，推荐 %d）"), 3),
-            icon: "square.stack.3d.up.fill",
+            title: "Concurrent Downloads",
+            subtitle: "Maximum parallel connections (1–10, recommended: 3)",
+            icon: "square.stack.3d.up",
             iconTint: .teal
         ) {
-            HStack(spacing: 8) {
-                Button(action: {
-                    if viewModel.maxConcurrentDownloads > 1 {
-                        viewModel.maxConcurrentDownloads -= 1
-                    }
-                }) {
-                    Image(systemName: "minus.circle.fill")
-                        .foregroundColor(viewModel.maxConcurrentDownloads > 1 ? .blue : .gray.opacity(0.5))
-                        .font(.system(size: 15))
-                }
-                .buttonStyle(PlainButtonStyle())
-                .disabled(viewModel.maxConcurrentDownloads <= 1)
-
+            HStack(spacing: 6) {
                 Text("\(viewModel.maxConcurrentDownloads)")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.subheadline.weight(.medium))
                     .monospacedDigit()
-                    .frame(minWidth: 20)
-
-                Button(action: {
-                    if viewModel.maxConcurrentDownloads < 10 {
-                        viewModel.maxConcurrentDownloads += 1
-                    }
-                }) {
-                    Image(systemName: "plus.circle.fill")
-                        .foregroundColor(viewModel.maxConcurrentDownloads < 10 ? .blue : .gray.opacity(0.5))
-                        .font(.system(size: 15))
-                }
-                .buttonStyle(PlainButtonStyle())
-                .disabled(viewModel.maxConcurrentDownloads >= 10)
+                    .frame(minWidth: 20, alignment: .trailing)
+                Stepper(
+                    "",
+                    value: $viewModel.maxConcurrentDownloads,
+                    in: 1...10
+                )
+                .labelsHidden()
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(
-                Capsule().fill(Color.secondary.opacity(0.1))
-            )
-            .overlay(
-                Capsule().strokeBorder(Color.secondary.opacity(0.18), lineWidth: 0.5)
-            )
         }
     }
 }
 
 struct DeleteCompletedTasksRow: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     @ObservedObject var viewModel: GeneralSettingsViewModel
 
     var body: some View {
-        let _ = interfaceLanguage
         SettingRow(
-            title: AppLocalized("删除任务时同时删除本地文件"),
+            title: "Delete Local Files with Task",
             subtitle: viewModel.deleteCompletedTasksWithFiles
-                ? AppLocalized("删除任务记录时会一并删除本地安装包")
-                : AppLocalized("仅删除任务记录，保留本地安装包"),
-            icon: "trash.slash.fill",
-            iconTint: viewModel.deleteCompletedTasksWithFiles ? .red : .blue
+                ? "Removing a download task also deletes its installer"
+                : "Removing a task keeps the downloaded installer on disk",
+            icon: "trash",
+            iconTint: viewModel.deleteCompletedTasksWithFiles ? .red : .secondary
         ) {
-            HStack(spacing: 8) {
-                if viewModel.deleteCompletedTasksWithFiles {
-                    SettingsStatusChip(icon: "trash.fill", text: AppLocalized("将删除文件"), tint: .red)
-                } else {
-                    SettingsStatusChip(icon: "doc.on.doc.fill", text: AppLocalized("保留文件"), tint: .blue)
-                }
-                Toggle("", isOn: $viewModel.deleteCompletedTasksWithFiles)
-                    .toggleStyle(SwitchToggleStyle(tint: .red))
-                    .controlSize(.small)
-                    .labelsHidden()
-            }
+            Toggle("", isOn: $viewModel.deleteCompletedTasksWithFiles)
+                .toggleStyle(.switch)
+                .controlSize(.small)
+                .labelsHidden()
         }
     }
 }

@@ -1181,7 +1181,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Helper Settings"
+            "value": "Helper"
           }
         }
       }
@@ -1360,7 +1360,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "X1a0He CC Settings"
+            "value": "Installer Components"
           }
         }
       }
@@ -2190,7 +2190,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download Manager"
+            "value": "Downloads"
           }
         }
       }
@@ -2788,7 +2788,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "All products"
+            "value": "All Apps"
           }
         }
       }
@@ -3900,7 +3900,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Latest per Major Version"
+            "value": "Latest"
           }
         }
       }
@@ -5601,7 +5601,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Frequently Asked Questions"
+            "value": "FAQ"
           }
         }
       }
@@ -5999,7 +5999,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Open background items"
+            "value": "Open Login Items"
           }
         }
       }
@@ -6472,7 +6472,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Search results"
+            "value": "Search Results"
           }
         }
       }
@@ -7131,7 +7131,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Update settings"
+            "value": "Updates"
           }
         }
       }
@@ -7197,7 +7197,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Has dependencies"
+            "value": "Dependencies"
           }
         }
       }
@@ -8994,7 +8994,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cleanup Tool"
+            "value": "Cleanup"
           }
         }
       }
@@ -9975,7 +9975,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Waiting for bandwidth…"
+            "value": "Waiting…"
           }
         }
       }
@@ -11444,7 +11444,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reset Program"
+            "value": "Reset App"
           }
         }
       }
@@ -11643,7 +11643,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Switch architecture"
+            "value": "Intel Only"
           }
         }
       }
@@ -11819,7 +11819,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "High system requirements"
+            "value": "Newer macOS"
           }
         }
       }

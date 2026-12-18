@@ -1,7 +1,7 @@
 import SwiftUI
 
 private enum GridMetrics {
-    static let minCardWidth: CGFloat = 200
+    static let minCardWidth: CGFloat = 196
     static let spacing: CGFloat = 14
     static let horizontalPadding: CGFloat = 32
     static let maxColumns: Int = 5
@@ -18,7 +18,6 @@ private enum GridMetrics {
 }
 
 struct MainContentView: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     let loadingState: LoadingState
     let filteredProducts: [UniqueProduct]
     let searchText: String
@@ -28,26 +27,30 @@ struct MainContentView: View {
     @ObservedObject private var networkManager = globalNetworkManager
 
     var body: some View {
-        let _ = interfaceLanguage
         VStack(spacing: 0) {
             ActiveDownloadsBanner(
                 tasks: networkManager.downloadTasks,
                 onTap: onOpenDownloadManager
             )
 
-            if networkManager.isFetchingProducts && loadingState == .success {
-                HStack {
-                    ProgressView().controlSize(.small)
-                    Text(AppLocalized("正在刷新产品目录…"))
-                }
-                .padding(8)
-            }
             if let message = networkManager.catalogRefreshError {
-                HStack {
-                    Text(AppLocalized("Refresh failed: \(message)")).foregroundColor(.secondary)
-                    Button(AppLocalized("重试"), action: onRetry).disabled(networkManager.isFetchingProducts)
+                HStack(spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                    Text("Couldn’t refresh catalog: \(message)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    Spacer()
+                    Button("Retry", action: onRetry)
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                        .disabled(networkManager.isFetchingProducts)
                 }
-                .padding(8)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(.bar)
+                Divider()
             }
 
             ZStack {
@@ -71,37 +74,36 @@ struct MainContentView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .background(Color(.clear))
     }
 }
 
 struct EmptyStateView: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     let searchText: String
 
     var body: some View {
-        let _ = interfaceLanguage
-        VStack(spacing: 14) {
-            ZStack {
-                Circle()
-                    .fill(Color.secondary.opacity(0.08))
-                    .frame(width: 80, height: 80)
-                Image(systemName: iconName)
-                    .font(.system(size: 32))
-                    .foregroundColor(.secondary.opacity(0.85))
-            }
-            VStack(spacing: 6) {
-                Text(primaryMessage)
-                    .font(.system(size: 15, weight: .semibold))
-                    .multilineTextAlignment(.center)
-                Text(secondaryMessage)
-                    .font(.system(size: 12))
-                    .foregroundColor(.secondary)
-                    .multilineTextAlignment(.center)
+        Group {
+            if #available(macOS 14.0, *) {
+                ContentUnavailableView(
+                    primaryMessage,
+                    systemImage: iconName,
+                    description: Text(secondaryMessage)
+                )
+            } else {
+                VStack(spacing: 10) {
+                    Image(systemName: iconName)
+                        .font(.system(size: 36, weight: .light))
+                        .foregroundStyle(.secondary)
+                    Text(primaryMessage)
+                        .font(.headline)
+                    Text(secondaryMessage)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(40)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(40)
     }
 
     private var iconName: String {
@@ -109,20 +111,17 @@ struct EmptyStateView: View {
     }
 
     private var primaryMessage: String {
-        searchText.isEmpty
-            ? AppLocalized("暂无产品")
-            : AppLocalized("No products found matching \"\(searchText)\"")
+        searchText.isEmpty ? "No Apps Available" : "No Results for “\(searchText)”"
     }
 
     private var secondaryMessage: String {
         searchText.isEmpty
-            ? AppLocalized("请稍后再试，或到设置中切换 API 版本")
-            : AppLocalized("尝试换一个关键词，或清空搜索查看全部")
+            ? "Refresh the catalog or try a different feed version in the toolbar."
+            : "Try a different app name or clear your search."
     }
 }
 
 private struct ActiveDownloadsBanner: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     let tasks: [NewDownloadTask]
     let onTap: () -> Void
 
@@ -135,88 +134,65 @@ private struct ActiveDownloadsBanner: View {
     }
 
     var body: some View {
-        let _ = interfaceLanguage
         if activeTasks.isEmpty {
             EmptyView()
         } else {
             Button(action: onTap) {
                 HStack(spacing: 10) {
-                    ZStack {
-                        Circle()
-                            .fill(Color.blue.opacity(0.14))
-                            .frame(width: 28, height: 28)
-                        Image(systemName: "arrow.down.circle.fill")
-                            .font(.system(size: 14))
-                            .foregroundColor(.blue)
-                    }
+                    Image(systemName: "arrow.down.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(Color.accentColor)
 
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(AppLocalized("\(displayCount) download tasks in progress"))
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(.primary.opacity(0.9))
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(displayCount == 1 ? "1 Download in Progress" : "\(displayCount) Downloads in Progress")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.primary)
 
                         HStack(spacing: 6) {
                             if displaySpeed > 0 {
-                                HStack(spacing: 2) {
-                                    Image(systemName: "arrow.down").font(.system(size: 9))
-                                    Text(DownloadFormatters.speed(displaySpeed))
-                                        .font(.system(size: 11))
-                                        .monospacedDigit()
-                                }
-                                .foregroundColor(.blue.opacity(0.85))
+                                Text(DownloadFormatters.speed(displaySpeed))
+                                    .monospacedDigit()
+                                    .foregroundStyle(Color.accentColor)
 
                                 if displayRemaining != nil {
                                     let remaining = DownloadFormatters.remainingTime(seconds: displayRemaining)
                                     if !remaining.isEmpty {
                                         Text("·")
-                                            .foregroundColor(.secondary.opacity(0.4))
-                                        HStack(spacing: 2) {
-                                            Image(systemName: "clock").font(.system(size: 9))
-                                            Text(String(format: AppLocalized("下载剩余 %@"), remaining))
-                                                .font(.system(size: 11))
-                                                .monospacedDigit()
-                                        }
-                                        .foregroundColor(.secondary)
+                                            .foregroundStyle(.tertiary)
+                                        Text("\(remaining) remaining")
+                                            .monospacedDigit()
+                                            .foregroundStyle(.secondary)
                                     }
                                 }
                             } else {
                                 Text(activeTasks.contains(where: { $0.isValidatingDownload })
-                                     ? AppLocalized("正在校验下载文件") : AppLocalized("等待带宽…"))
-                                    .font(.system(size: 11))
-                                    .foregroundColor(.secondary.opacity(0.75))
+                                     ? "Verifying files…" : "Waiting…")
+                                    .foregroundStyle(.secondary)
                             }
                         }
+                        .font(.caption)
                     }
 
                     Spacer()
 
                     HStack(spacing: 3) {
-                        Text(AppLocalized("打开下载管理"))
-                            .font(.system(size: 11, weight: .medium))
+                        Text("Show")
+                            .font(.caption.weight(.medium))
                         Image(systemName: "chevron.right")
-                            .font(.system(size: 9, weight: .semibold))
+                            .font(.caption2.weight(.semibold))
                     }
-                    .foregroundColor(.blue)
+                    .foregroundStyle(Color.accentColor)
                 }
                 .padding(.horizontal, 16)
-                .padding(.vertical, 10)
+                .padding(.vertical, 9)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .background(Color(.windowBackgroundColor).opacity(0.95))
-            .overlay(
-                Rectangle()
-                    .frame(height: 0.5)
-                    .foregroundColor(.secondary.opacity(0.15)),
-                alignment: .bottom
-            )
+            .background(.bar)
+            .overlay(Divider(), alignment: .bottom)
             .transition(.move(edge: .top).combined(with: .opacity))
-            .onAppear {
-                updateDisplayValues()
-            }
-            .onChange(of: tasks.count) { _ in
-                updateDisplayValues()
-            }
+            .onAppear { updateDisplayValues() }
+            .onChange(of: tasks.count) { _ in updateDisplayValues() }
             .onReceive(Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()) { _ in
                 if !activeTasks.isEmpty {
                     updateDisplayValues()
@@ -234,39 +210,33 @@ private struct ActiveDownloadsBanner: View {
 }
 
 private struct FeedLayout: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     let products: [UniqueProduct]
     let searchText: String
 
     var body: some View {
-        let _ = interfaceLanguage
         GeometryReader { geo in
             let columns = GridMetrics.columns(for: geo.size.width)
-            ScrollView(showsIndicators: false) {
+            ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    SectionHeaderView(title: sectionTitle, count: products.count)
-                        .padding(.top, 4)
+                    SectionHeaderView(
+                        title: searchText.isEmpty ? "All Apps" : "Search Results",
+                        count: products.count
+                    )
 
                     LazyVGrid(columns: columns, spacing: GridMetrics.spacing) {
-                        ForEach(Array(products.enumerated()), id: \.element.id) { index, product in
+                        ForEach(products, id: \.id) { product in
                             AppCardView(uniqueProduct: product)
                                 .id(product.id)
                         }
                     }
                     .padding(.horizontal, 16)
-                    .padding(.bottom, 12)
+                    .padding(.bottom, 16)
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 FeedFooterView(count: products.count, searchText: searchText)
             }
         }
-    }
-
-    private var sectionTitle: String {
-        searchText.isEmpty
-            ? AppLocalized("全部产品")
-            : AppLocalized("搜索结果")
     }
 }
 
@@ -277,100 +247,74 @@ private struct SectionHeaderView: View {
     var body: some View {
         HStack(spacing: 6) {
             Text(title)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(.primary.opacity(0.9))
-            if let count = count {
-                Text("· \(count)")
-                    .font(.system(size: 13))
-                    .foregroundColor(.secondary.opacity(0.75))
+                .font(.headline)
+            if let count {
+                Text("\(count)")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
                     .monospacedDigit()
             }
             Spacer()
         }
         .padding(.horizontal, 20)
         .padding(.top, 14)
-        .padding(.bottom, 8)
+        .padding(.bottom, 10)
     }
 }
 
 private struct FeedFooterView: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     let count: Int
     let searchText: String
 
-    @ObservedObject private var networkManager = globalNetworkManager
-
-    private var activeDownloadCount: Int {
-        networkManager.downloadTasks.reduce(0) { $0 + ($1.status.isActive ? 1 : 0) }
-    }
-
     var body: some View {
-        let _ = interfaceLanguage
-        HStack(spacing: 8) {
-            Capsule()
-                .fill(Color.green)
-                .frame(width: 6, height: 6)
+        HStack {
             Text(footerText)
-                .font(.system(size: 12))
-                .foregroundColor(.secondary)
-            if activeDownloadCount > 0 {
-                Text("·")
-                    .foregroundColor(.secondary.opacity(0.4))
-                HStack(spacing: 3) {
-                    Image(systemName: "arrow.down.circle.fill")
-                        .font(.system(size: 10))
-                    Text(AppLocalized("\(activeDownloadCount) tasks in progress"))
-                        .font(.system(size: 12))
-                }
-                .foregroundColor(.blue.opacity(0.85))
-            }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
             Spacer()
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 8)
-        .background(Color(.windowBackgroundColor).opacity(0.95))
-        .overlay(
-            Rectangle()
-                .frame(height: 0.5)
-                .foregroundColor(.secondary.opacity(0.15)),
-            alignment: .top
-        )
+        .padding(.vertical, 7)
+        .background(.bar)
+        .overlay(Divider(), alignment: .top)
     }
 
     private var footerText: String {
-        searchText.isEmpty
-            ? AppLocalized("\(count) products total")
-            : AppLocalized("Found \(count) products for \"\(searchText)\"")
+        if searchText.isEmpty {
+            return count == 1 ? "1 app" : "\(count) apps"
+        }
+        return count == 1
+            ? "1 result for “\(searchText)”"
+            : "\(count) results for “\(searchText)”"
     }
 }
 
 private struct LoadingSkeletonView: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     var body: some View {
-        let _ = interfaceLanguage
         GeometryReader { geo in
-            let columns = GridMetrics.columns(for: geo.size.width, spacing: 16)
+            let columns = GridMetrics.columns(for: geo.size.width, spacing: 14)
             let skeletonCount = max(4, columns.count * 2)
 
             VStack(spacing: 14) {
                 HStack(spacing: 8) {
                     ProgressView()
                         .controlSize(.small)
-                    Text(AppLocalized("正在加载产品列表"))
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(.secondary)
+                    Text("Loading Adobe apps…")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
-                .padding(.top, 24)
+                .padding(.top, 20)
 
                 ScrollView(showsIndicators: false) {
-                    LazyVGrid(columns: columns, spacing: 16) {
+                    LazyVGrid(columns: columns, spacing: 14) {
                         ForEach(0..<skeletonCount, id: \.self) { idx in
                             SkeletonCard(delay: Double(idx) * 0.08)
                         }
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
-                    .opacity(0.75)
+                    .opacity(0.7)
                 }
                 .allowsHitTesting(false)
             }
@@ -385,31 +329,31 @@ private struct SkeletonCard: View {
 
     var body: some View {
         VStack(alignment: .center, spacing: 10) {
-            RoundedRectangle(cornerRadius: 18)
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(Color.secondary.opacity(0.14))
-                .frame(width: 88, height: 88)
+                .frame(width: 64, height: 64)
             RoundedRectangle(cornerRadius: 4)
                 .fill(Color.secondary.opacity(0.14))
-                .frame(height: 14)
-                .frame(maxWidth: 160)
+                .frame(height: 13)
+                .frame(maxWidth: 130)
             RoundedRectangle(cornerRadius: 4)
                 .fill(Color.secondary.opacity(0.08))
                 .frame(height: 10)
-                .frame(maxWidth: 120)
+                .frame(maxWidth: 96)
             Spacer(minLength: 0)
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color.secondary.opacity(0.16))
-                .frame(height: 30)
+            RoundedRectangle(cornerRadius: 6)
+                .fill(Color.secondary.opacity(0.14))
+                .frame(height: 26)
         }
         .padding(14)
-        .frame(height: 220)
+        .frame(height: 204)
         .background(
-            RoundedRectangle(cornerRadius: 14)
-                .fill(Color(.windowBackgroundColor).opacity(0.4))
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(Color(nsColor: .controlBackgroundColor))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 14)
-                .strokeBorder(Color.secondary.opacity(0.1), lineWidth: 0.5)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(Color(nsColor: .separatorColor).opacity(0.5), lineWidth: 0.5)
         )
         .opacity(shimmer ? 0.55 : 1.0)
         .animation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true), value: shimmer)
@@ -422,45 +366,33 @@ private struct SkeletonCard: View {
 }
 
 private struct LoadingFailedView: View {
-    @StorageValue(\.interfaceLanguage) private var interfaceLanguage
     let error: Error
     let onRetry: () -> Void
 
     var body: some View {
-        let _ = interfaceLanguage
-        VStack(spacing: 18) {
-            ZStack {
-                Circle()
-                    .fill(Color.red.opacity(0.1))
-                    .frame(width: 80, height: 80)
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 34))
-                    .foregroundColor(.red.opacity(0.85))
-            }
+        VStack(spacing: 14) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 36))
+                .foregroundStyle(.orange)
+
             VStack(spacing: 6) {
-                Text(AppLocalized("加载失败"))
-                    .font(.system(size: 16, weight: .semibold))
+                Text("Couldn’t Load Apps")
+                    .font(.headline)
                 Text(error.localizedDescription)
-                    .font(.system(size: 12))
-                    .foregroundColor(.secondary)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 420)
                     .textSelection(.enabled)
-                Text(AppLocalized("提示：检查网络连接，或到设置中切换 API 版本"))
-                    .font(.system(size: 11))
-                    .foregroundColor(.secondary.opacity(0.7))
+                Text("Check your internet connection or switch the catalog feed in the toolbar.")
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
                     .multilineTextAlignment(.center)
             }
-            Button(action: onRetry) {
-                HStack(spacing: 4) {
-                    Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 11))
-                    Text(AppLocalized("重试"))
-                        .font(.system(size: 13, weight: .semibold))
-                }
-                .foregroundColor(.white)
-            }
-            .buttonStyle(BeautifulButtonStyle(baseColor: .blue))
+
+            Button("Try Again", action: onRetry)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.regular)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(40)
