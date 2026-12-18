@@ -521,38 +521,36 @@ struct AppCardView: View {
     }
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 0) {
             CardIconView(viewModel: viewModel)
                 .frame(width: 64, height: 64)
-                .padding(.top, 4)
 
             VStack(spacing: 4) {
                 Text(viewModel.uniqueProduct.displayName)
                     .font(.subheadline.weight(.semibold))
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
                     .foregroundStyle(.primary)
 
                 DotBadgeRow(viewModel: viewModel)
             }
+            .padding(.top, 12)
             .padding(.horizontal, 4)
-
-            Spacer(minLength: 0)
 
             if let active = viewModel.activeDownloadTask {
                 ActiveDownloadBar(task: active)
+                    .padding(.top, 10)
             }
 
             DownloadActionButton(viewModel: viewModel)
+                .padding(.top, 14)
         }
-        .padding(14)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 18)
         .frame(
-            minWidth: 196,
-            idealWidth: 210,
+            minWidth: 192,
             maxWidth: .infinity,
-            minHeight: 204,
-            alignment: .top
+            alignment: .center
         )
         .background(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -561,11 +559,11 @@ struct AppCardView: View {
         .overlay(
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(
-                    isHovered ? Color.accentColor.opacity(0.4) : Color(nsColor: .separatorColor).opacity(0.5),
+                    isHovered ? Color.accentColor.opacity(0.45) : Color(nsColor: .separatorColor).opacity(0.5),
                     lineWidth: isHovered ? 1 : 0.5
                 )
         )
-        .shadow(color: Color.black.opacity(isHovered ? 0.07 : 0.02), radius: isHovered ? 6 : 2, x: 0, y: isHovered ? 2 : 1)
+        .shadow(color: Color.black.opacity(isHovered ? 0.08 : 0.02), radius: isHovered ? 6 : 2, x: 0, y: isHovered ? 2 : 1)
         .onHover { hovering in
             withAnimation(.easeInOut(duration: 0.15)) {
                 self.isHovered = hovering
@@ -626,13 +624,17 @@ private struct DotBadgeRow: View {
     var body: some View {
         let badges = makeBadges()
         if badges.isEmpty {
-            Text(fallbackText)
+            Text("Latest available")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         } else {
-            HStack(spacing: 8) {
-                ForEach(badges) { badge in
+            HStack(spacing: 5) {
+                ForEach(Array(badges.enumerated()), id: \.element.id) { index, badge in
+                    if index > 0 {
+                        Text("·")
+                            .foregroundStyle(.tertiary)
+                    }
                     HStack(spacing: 4) {
                         if let tint = badge.tint {
                             Circle()
@@ -647,10 +649,6 @@ private struct DotBadgeRow: View {
             .font(.caption)
             .lineLimit(1)
         }
-    }
-
-    private var fallbackText: String {
-        "Latest available"
     }
 
     private func makeBadges() -> [CardBadgeItem] {
@@ -671,10 +669,9 @@ private struct DotBadgeRow: View {
             list.append(CardBadgeItem(id: "versions", text: "\(viewModel.uniqueVersionCount) versions", tint: nil))
         }
         if viewModel.requiresHighOS && list.count < 2 {
-            let label = viewModel.minOSDisplayFormatted.isEmpty
-                ? "Newer macOS"
-                : "macOS \(viewModel.minOSDisplayFormatted)+"
-            list.append(CardBadgeItem(id: "os", text: label, tint: .orange))
+            let formatted = viewModel.minOSDisplayFormatted.replacingOccurrences(of: ".0", with: "")
+            let label = formatted.isEmpty ? "Newer macOS" : "macOS \(formatted)+"
+            list.append(CardBadgeItem(id: "os", text: label, tint: nil))
         }
         return list
     }
@@ -719,17 +716,16 @@ private struct DownloadActionButton: View {
             if viewModel.isInstalled || viewModel.isDownloading {
                 Button(action: { viewModel.showVersionPicker = true }) {
                     Text(viewModel.downloadButtonTitle)
-                        .frame(maxWidth: .infinity)
+                        .frame(minWidth: 92)
                 }
                 .buttonStyle(.bordered)
                 .controlSize(.regular)
             } else {
                 Button(action: { viewModel.showVersionPicker = true }) {
                     Text(viewModel.downloadButtonTitle)
-                        .frame(maxWidth: .infinity)
+                        .frame(minWidth: 92)
                 }
-                .buttonStyle(.bordered)
-                .tint(.accentColor)
+                .buttonStyle(.borderedProminent)
                 .controlSize(.regular)
             }
         }

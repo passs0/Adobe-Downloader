@@ -1,9 +1,9 @@
 import SwiftUI
 
 private enum GridMetrics {
-    static let minCardWidth: CGFloat = 196
+    static let minCardWidth: CGFloat = 192
     static let spacing: CGFloat = 14
-    static let horizontalPadding: CGFloat = 32
+    static let horizontalPadding: CGFloat = 40
     static let maxColumns: Int = 5
 
     static func columns(for width: CGFloat, spacing: CGFloat = spacing) -> [GridItem] {
@@ -229,8 +229,8 @@ private struct FeedLayout: View {
                                 .id(product.id)
                         }
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 16)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 20)
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) {
