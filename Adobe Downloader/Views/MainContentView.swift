@@ -56,7 +56,9 @@ struct MainContentView: View {
             ZStack {
                 switch loadingState {
                 case .idle, .loading:
-                    LoadingSkeletonView()
+                    ProgressView("Loading apps…")
+                        .controlSize(.regular)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
 
                 case .failed(let error):
                     LoadingFailedView(error: error, onRetry: onRetry)
@@ -287,81 +289,6 @@ private struct FeedFooterView: View {
         return count == 1
             ? "1 result for “\(searchText)”"
             : "\(count) results for “\(searchText)”"
-    }
-}
-
-private struct LoadingSkeletonView: View {
-    var body: some View {
-        GeometryReader { geo in
-            let columns = GridMetrics.columns(for: geo.size.width, spacing: 14)
-            let skeletonCount = max(4, columns.count * 2)
-
-            VStack(spacing: 14) {
-                HStack(spacing: 8) {
-                    ProgressView()
-                        .controlSize(.small)
-                    Text("Loading Adobe apps…")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .padding(.top, 20)
-
-                ScrollView(showsIndicators: false) {
-                    LazyVGrid(columns: columns, spacing: 14) {
-                        ForEach(0..<skeletonCount, id: \.self) { idx in
-                            SkeletonCard(delay: Double(idx) * 0.08)
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 6)
-                    .opacity(0.7)
-                }
-                .allowsHitTesting(false)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        }
-    }
-}
-
-private struct SkeletonCard: View {
-    let delay: Double
-    @State private var shimmer = false
-
-    var body: some View {
-        VStack(alignment: .center, spacing: 10) {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.secondary.opacity(0.14))
-                .frame(width: 64, height: 64)
-            RoundedRectangle(cornerRadius: 4)
-                .fill(Color.secondary.opacity(0.14))
-                .frame(height: 13)
-                .frame(maxWidth: 130)
-            RoundedRectangle(cornerRadius: 4)
-                .fill(Color.secondary.opacity(0.08))
-                .frame(height: 10)
-                .frame(maxWidth: 96)
-            Spacer(minLength: 0)
-            RoundedRectangle(cornerRadius: 6)
-                .fill(Color.secondary.opacity(0.14))
-                .frame(height: 26)
-        }
-        .padding(14)
-        .frame(height: 204)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color(nsColor: .controlBackgroundColor))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(Color(nsColor: .separatorColor).opacity(0.5), lineWidth: 0.5)
-        )
-        .opacity(shimmer ? 0.55 : 1.0)
-        .animation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true), value: shimmer)
-        .onAppear {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-                shimmer = true
-            }
-        }
     }
 }
 
